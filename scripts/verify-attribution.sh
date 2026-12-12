@@ -13,10 +13,11 @@ import hashlib
 import os
 from pathlib import Path
 import sys
-import tomllib
+sys.path.insert(0, str(Path.cwd() / 'scripts'))
+from toml_compat import loads as _loads
 
 root = Path.cwd()
-lock = tomllib.loads((root / 'tools/upstream.lock').read_text())
+lock = _loads((root / 'tools/upstream.lock').read_text())
 geo = Path(os.environ['GOMODCACHE']) / 'github.com/golang' / ('geo@' + lock['go_pseudo_version'])
 entries = lock['file_map']
 if len(entries) != 21:

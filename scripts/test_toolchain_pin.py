@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
+from toml_compat import loads as _loads
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ class ToolchainPinTest(unittest.TestCase):
     def test_lock_complete(self):
         raw = (ROOT / 'toolchain.lock').read_text()
         self.assertNotIn('latest', raw.lower())
-        lock = tomllib.loads(raw)
+        lock = _loads(raw)
         self.assertEqual(lock['moonbit']['compiler_tag'], '1.0.0-rc2+ca74ebe6d')
         for version in ('moon_version', 'moonc_version', 'moonrun_version'):
             self.assertTrue(lock['moonbit'][version])

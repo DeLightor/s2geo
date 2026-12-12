@@ -7,7 +7,9 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
-import tomllib
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+from toml_compat import loads as _loads
 import urllib.request
 
 
@@ -34,7 +36,7 @@ def main():
     home.mkdir(parents=True, exist_ok=True)
     lib = home / 'lib'
     lib.mkdir(exist_ok=True)
-    lock = tomllib.loads((root / 'toolchain.lock').read_text())['moonbit']
+    lock = _loads((root / 'toolchain.lock').read_text())['moonbit']
     for key, dest in ((platform_key(platform.system(), platform.machine()), home), ('core', lib)):
         item = lock['archives'][key]
         archive = home / (key + '.tar.gz')

@@ -8,7 +8,7 @@ import random
 import subprocess
 import struct
 import tempfile
-import tomllib
+from toml_compat import loads as _loads
 
 import diff_gate as gate
 
@@ -242,7 +242,7 @@ def incorporate_persistent(requests, rows):
 
 
 def run_l2(seed, targets):
-    lock = tomllib.loads((gate.ROOT / 'tools/upstream.lock').read_text())
+    lock = _loads((gate.ROOT / 'tools/upstream.lock').read_text())
     if lock.get('commit_sha') != gate.EXPECTED_SHA:
         raise RuntimeError('upstream.lock commit mismatch')
     module = json.loads(gate.command(['go', 'mod', 'download', '-json', 'github.com/golang/geo'], gate.ORACLE))

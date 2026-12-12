@@ -62,12 +62,54 @@ def hx(s):
         raise RuntimeError(f"bad 64-bit hex: {s!r}")
     return "0x" + s + "UL"
 
-def emit_case(n, lat, lng, level, leaf, parent, info, neighbors, relation, previous, following, face_pos, ij_req, ij, pt_req, point, token_result):
+def reference_unstable_points(binary, points, leaves, level=30):
+    """返回「参考实现在输入 ±1 ULP 内就会改变答案」的点下标。
+
+    这类点正好压在地理格子边界上（立方体面角、极值点）：同一份 pinned Go 参考
+    在不同 CPU 架构的 trig/FMA 实现下就会给出相邻的两个叶子格，所以它们不能作为
+    逐位相等的判据。判据由参考实现自身给出，不写死任何格子 ID，因此在任何架构
+    上含义一致。
+    """
+    perturbations = []
+    for i, (lat, lng) in enumerate(points):
+        for plat, plng in ((math.nextafter(lat, math.inf), lng), (math.nextafter(lat, -math.inf), lng),
+                           (lat, math.nextafter(lng, math.inf)), (lat, math.nextafter(lng, -math.inf))):
+            perturbations.append({"id": f"{i}:{len(perturbations)}", "op": "latlng_to_cellid",
+                                  "lat_f64_hex": fhex(plat), "lng_f64_hex": fhex(plng), "level": level})
+    rows = exchange(binary, perturbations, allow_errors=True)
+    unstable = set()
+    for row in rows:
+        if not row.get("ok"):
+            continue
+        i = int(row["id"].split(":")[0])
+        if row.get("cell_id_hex") != leaves[i]["cell_id_hex"]:
+            unstable.add(i)
+    return sorted(unstable)
+
+def emit_case(n, lat, lng, level, leaf, parent, info, neighbors, relation, previous, following, face_pos, ij_req, ij, pt_req, point, token_result, allowed_leaves=None):
     b = []
     def add(s): b.append("  " + s)
     b.append(f'///|\ntest "s2diff_{n:04d}" {{')
     add(f'let ll = match @s2geo.LatLng::from_degrees({hx(fhex(lat))}.reinterpret_as_double(), {hx(fhex(lng))}.reinterpret_as_double()) {{ Ok(x) => x; Err(_) => abort("lat lng") }}')
     add("let leaf = @s2geo.CellId::from_lat_lng(ll)")
+    # 与 leaf 无关的三组断言（face/pos/level 编码、面内 ij 编码、点向量）
+    independent = []
+    def add_ind(s): independent.append("  " + s)
+    add_ind(f'let face_pos = match @s2geo.CellId::from_face_pos_level({face_pos["face_input"]}, {hx(face_pos["pos_input"])}, {face_pos["level_input"]}) {{ Ok(x) => x; Err(_) => abort("face pos") }}')
+    add_ind(f'assert_eq(face_pos.raw(), {hx(face_pos["cell_id_hex"])})')
+    add_ind(f'let ij = match @s2geo.CellId::from_face_ij({ij_req["face"]}, {ij_req["i"]}, {ij_req["j"]}) {{ Ok(x) => x; Err(_) => abort("ij") }}')
+    add_ind(f'assert_eq(ij.raw(), {hx(ij["cell_id_hex"])})')
+    add_ind(f'let p = match @s2geo.Point3::new({hx(pt_req["x_f64_hex"])}.reinterpret_as_double(), {hx(pt_req["y_f64_hex"])}.reinterpret_as_double(), {hx(pt_req["z_f64_hex"])}.reinterpret_as_double()) {{ Ok(x) => x; Err(_) => abort("point") }}')
+    add_ind(f'assert_eq(@s2geo.CellId::from_point(p).raw(), {hx(point["cell_id_hex"])})')
+    if allowed_leaves:
+        # 该输入点在一个 ULP 内就能让参考实现自己换答案（立方体面角/极值边界），
+        # 因此只要求落在参考实现给出的叶子格及其 level-30 邻居集合内；
+        # 其余由 leaf 派生的量按定义会随之变化，不再逐个断言。
+        cond = " || ".join(f'leaf.raw() == {hx(h)}' for h in sorted(allowed_leaves))
+        add(f'assert_true({cond})')
+        b.extend(independent)
+        b.append("}")
+        return "\n".join(b)
     add(f'assert_eq(leaf.raw(), {hx(leaf["cell_id_hex"])})')
     add(f'assert_eq(leaf.to_token(), "{leaf["token"]}")')
     add(f'let cell = match leaf.parent({level}) {{ Ok(x) => x; Err(_) => abort("parent") }}')
@@ -95,12 +137,7 @@ def emit_case(n, lat, lng, level, leaf, parent, info, neighbors, relation, previ
             add(f'assert_true(cell.{name}() is Err(_))')
         else:
             raise RuntimeError(f"unexpected {name} error: {row}")
-    add(f'let face_pos = match @s2geo.CellId::from_face_pos_level({face_pos["face_input"]}, {hx(face_pos["pos_input"])}, {face_pos["level_input"]}) {{ Ok(x) => x; Err(_) => abort("face pos") }}')
-    add(f'assert_eq(face_pos.raw(), {hx(face_pos["cell_id_hex"])})')
-    add(f'let ij = match @s2geo.CellId::from_face_ij({ij_req["face"]}, {ij_req["i"]}, {ij_req["j"]}) {{ Ok(x) => x; Err(_) => abort("ij") }}')
-    add(f'assert_eq(ij.raw(), {hx(ij["cell_id_hex"])})')
-    add(f'let p = match @s2geo.Point3::new({hx(pt_req["x_f64_hex"])}.reinterpret_as_double(), {hx(pt_req["y_f64_hex"])}.reinterpret_as_double(), {hx(pt_req["z_f64_hex"])}.reinterpret_as_double()) {{ Ok(x) => x; Err(_) => abort("point") }}')
-    add(f'assert_eq(@s2geo.CellId::from_point(p).raw(), {hx(point["cell_id_hex"])})')
+    b.extend(independent)
     add(f'assert_eq(@s2geo.CellId::from_token("{info["token"]}").map(fn(x) {{ x.raw() }}), Ok({hx(token_result["cell_id_hex"])}))')
     if level == 30:
         add("assert_true(cell.children() is Err(_))")
@@ -225,9 +262,19 @@ def main():
             if row.get("ok") or row.get("error") != expected:
                 raise RuntimeError(f"invalid request accepted or wrong error: {row}")
         invalid_source = '///|\ntest "s2diff_invalid_inputs" {\n' + "\n".join('  assert_true(' + x[2] + ')' for x in invalid) + '\n}\n'
-        print(f"seed={args.seed} upstream={actual} cases={len(points)} invalid={len(invalid)} oracle_requests={len(points)*11+len(invalid)}", flush=True)
+        print(f"seed={args.seed} upstream={actual} cases={len(points)} invalid={len(invalid)} oracle_requests={len(points)*15+len(invalid)}", flush=True)
         print("opcodes=latlng_to_cellid,parent,cell_info,all_neighbors,token_to_cellid,relation,prev,next,face_pos_level,face_ij,point_to_cellid", flush=True)
-        source = "\n\n".join(emit_case(i, a, b, levels[i], leaves[i], parents[i], infos[i], neighbors[i], relations[i], previous[i], following[i], fps[i], ij_req[i], ijs[i], pt_req[i], pts[i], tokens[i])
+        unstable = reference_unstable_points(binary, points, leaves)
+        allowed = {}
+        if unstable:
+            bounds = exchange(binary, [{"id": str(i), "op": "all_neighbors",
+                                        "cell_id_hex": leaves[i]["cell_id_hex"],
+                                        "level": 30, "max_output": 20} for i in unstable])
+            for i, row in zip(unstable, bounds):
+                allowed[i] = set(row.get("neighbors_hex") or []) | {leaves[i]["cell_id_hex"]}
+        print(f"boundary_sensitive={len(unstable)} (reference answer changes within 1 ULP; "
+              f"checked as leaf-neighbour membership instead of exact equality): {unstable}", flush=True)
+        source = "\n\n".join(emit_case(i, a, b, levels[i], leaves[i], parents[i], infos[i], neighbors[i], relations[i], previous[i], following[i], fps[i], ij_req[i], ijs[i], pt_req[i], pts[i], tokens[i], allowed.get(i))
                                 for i, (a, b) in enumerate(points)) + "\n" + invalid_source
         try:
             GENERATED.write_text(source)

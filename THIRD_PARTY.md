@@ -18,6 +18,9 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 - Explicit Non-Goals for initial scope: arbitrary `S2Polygon` boolean operations, `S2ShapeIndex`, `S2ClosestEdgeQuery`, WGS84 ellipsoidal geodesy, network/tile rendering.
 - `cellid.mbt`, `geometry.mbt`, and `neighbors.mbt` adapt `s2/cellid.go`, `s2/stuv.go` and `s2/latlng.go`; they retain Google attribution and identify the MoonBit rewrite and input validation changes. The Hilbert traversal is implemented bit by bit instead of using the Go lookup tables.
 - `cellunion.mbt` adapts normalization and cell-set operations from `s2/cellunion.go`, rewritten in MoonBit as a separate normalized type with bounded expansion.
+- `cell.mbt` adapts `s2/cell.go`, `s2/stuv.go`, `s2/point.go`, and `s2/point_measures.go`, Copyright 2014 and 2018 Google Inc., with checked vertex indices.
+- `cap.mbt` adapts `s2/cap.go` and `s1/chordangle.go`, Copyright 2014 and 2015 Google Inc., with checked finite inputs and unit centers.
+- `rect.mbt` adapts `s2/rect.go` and `s1/interval.go`, Copyright 2014 Google Inc., using checked angle and coordinate inputs.
 - `tools/s2-oracle-go/` is a thin differential-testing harness that imports `github.com/golang/geo/s2` at the pinned commit via `go.mod`/`go.sum` without bundling upstream Go source code into this repository or into `mooncakes.io` packages.
 
 ## Trademark Notice (Apache-2.0 Section 6)

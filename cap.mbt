@@ -1,6 +1,6 @@
 // Copyright 2026 The s2geo Authors.
 // Portions based on github.com/golang/geo/s2/cap.go and s1/chordangle.go,
-// Copyright 2014 Google Inc. Licensed under the Apache License, Version 2.0.
+// Copyright 2014, 2015 Google Inc. Licensed under the Apache License, Version 2.0.
 // Rewritten in MoonBit with checked finite inputs and unit centers.
 
 ///|

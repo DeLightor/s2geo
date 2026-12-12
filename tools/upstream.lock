@@ -15,13 +15,13 @@ upstream_notice_file = "none"
 upstream = "s2/cellunion.go"
 upstream_sha256 = "280ebbbab3fb1489fdb47d63b886cd512dacb8daec3966d0bba9aa2086a4fbae"
 local = "cellunion.mbt"
-local_sha256 = "292b32349d2a34f951cb2e3dc48ba5f9711de31e518606e1d1ad20422ab6f4c9"
+local_sha256 = "8583ad6a309d654d9da5e40d2a26430f3339161553b9fb25b3853735b5d7c636"
 
 [[file_map]]
 upstream = "s2/cellid.go"
 upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
 local = "cellid.mbt"
-local_sha256 = "c8a0d1dc31cfde854e9a5a5f84971e2b421af8ce4c87ab4296ac77f922be20e5"
+local_sha256 = "57db8396fe627bc56617a4919e8afe6bd73c6a485a7a96f646066c057cc64ed2"
 
 [[file_map]]
 upstream = "s2/stuv.go"
@@ -70,3 +70,63 @@ upstream = "go1.27.5:math/fma.go"
 upstream_sha256 = "e73845c65d1cfc98669fe58d2af47269727d41b554475056f66c41a4f21d0669"
 local = "go_fma.mbt"
 local_sha256 = "3591294f64e504611c96ca57320c9d0a860348d6340afce7a19c2903e35a1e5f"
+
+[[file_map]]
+upstream = "s2/cell.go"
+upstream_sha256 = "f3124c778b2822648e9019e59df4a594d15a1ffc037acb1c50827c08b13ff6dd"
+local = "cell.mbt"
+local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+
+[[file_map]]
+upstream = "s2/stuv.go"
+upstream_sha256 = "6548915f88c723e46b95e7e70063a723bc64dc70bc69a5ba6236043ab9e33771"
+local = "cell.mbt"
+local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+
+[[file_map]]
+upstream = "s2/point.go"
+upstream_sha256 = "d18f17accd9d1a7adb8d917a17fe60cec9a20eaa4ce0d5692fb71be012d22278"
+local = "cell.mbt"
+local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+
+[[file_map]]
+upstream = "s2/point_measures.go"
+upstream_sha256 = "0ae9295f4a72ca415b7235909c115b4d9b009c05d9ff0de5b16923b087825084"
+local = "cell.mbt"
+local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+
+[[file_map]]
+upstream = "s2/cap.go"
+upstream_sha256 = "215b7780476a445ab34690cddabaf684534424ebbd05bb90f08dfb6d6311df57"
+local = "cap.mbt"
+local_sha256 = "5efd338df40f7d28d38815f62794826cdca3e1927193a687ce55948edcbe869b"
+
+[[file_map]]
+upstream = "s1/chordangle.go"
+upstream_sha256 = "6f7508c508f3eb28a90ac1b6f6ba1020c3821b5f3696b2327a5be2c070ae5cd4"
+local = "cap.mbt"
+local_sha256 = "5efd338df40f7d28d38815f62794826cdca3e1927193a687ce55948edcbe869b"
+
+[[file_map]]
+upstream = "s2/rect.go"
+upstream_sha256 = "19eaba3eb0a7a2f608563f9c278aa3f3202f9e69a5e205095d032be00940100f"
+local = "rect.mbt"
+local_sha256 = "7bcda5c2222e4f733cadf26169a87c1fbc8664a1e0204b05d93f82d3fd4946a5"
+
+[[file_map]]
+upstream = "s1/interval.go"
+upstream_sha256 = "e9c83a247f6800bc101746681fa071af9908e02f3dbcd7a00ec2c2ab548c5de9"
+local = "rect.mbt"
+local_sha256 = "7bcda5c2222e4f733cadf26169a87c1fbc8664a1e0204b05d93f82d3fd4946a5"
+
+[[file_map]]
+upstream = "s2/cellid.go"
+upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
+local = "geometry.mbt"
+local_sha256 = "8cd3fd68f4f2f99e400c11ad287b6629d6c17c6d89029a27407201c515dfbdd1"
+
+[[file_map]]
+upstream = "s2/cellid.go"
+upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
+local = "neighbors.mbt"
+local_sha256 = "2056c8c4c0e7375876c50e0bbb85cb81259ba69489fc6c5fea0c7c32705d399a"

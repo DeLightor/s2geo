@@ -74,3 +74,30 @@ test "face position constructor and adjacent traversal validate boundaries" {
   }
   assert_true(first.prev() is Err(_))
 }
+
+///|
+test "bounded descendants preserve Hilbert order and reject invalid requests" {
+  let face = match @s2geo.CellId::from_face(0) {
+    Ok(id) => id
+    Err(_) => abort("face rejected")
+  }
+  assert_true(face.is_face())
+  assert_false(face.is_leaf())
+  assert_eq(face.position(), 0x1000000000000000UL)
+  let child = match face.child(2) {
+    Ok(id) => id
+    Err(_) => abort("child rejected")
+  }
+  assert_eq(child.raw(), 0x1400000000000000UL)
+  assert_true(face.child(4) is Err(_))
+  let ids = match face.descendants(2, 16) {
+    Ok(ids) => ids
+    Err(_) => abort("descendants rejected")
+  }
+  assert_eq(ids.length(), 16)
+  assert_eq(ids[0].raw(), 0x0100000000000000UL)
+  assert_eq(ids[15].raw(), 0x1f00000000000000UL)
+  assert_true(face.descendants(2, 15) is Err(_))
+  assert_true(face.descendants(30, 1000) is Err(_))
+  assert_true(child.descendants(0, 100) is Err(_))
+}

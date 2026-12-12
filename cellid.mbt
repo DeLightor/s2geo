@@ -12,6 +12,8 @@ pub enum S2Error {
   InvalidLevel
   InvalidToken
   InvalidPosition
+  InvalidChild
+  InvalidInterval
   InvalidIJ
   NonFinite
   LatitudeOutOfRange
@@ -195,4 +197,60 @@ pub fn CellId::prev(self : CellId) -> Result[CellId, S2Error] {
   } else {
     CellId::from_raw(self.bits - step)
   }
+}
+
+///|
+pub fn CellId::position(self : CellId) -> UInt64 {
+  self.bits & 0x1fffffffffffffffUL
+}
+
+///|
+pub fn CellId::is_leaf(self : CellId) -> Bool {
+  (self.bits & 1UL) != 0UL
+}
+
+///|
+pub fn CellId::is_face(self : CellId) -> Bool {
+  self.level() == 0
+}
+
+///|
+pub fn CellId::child(
+  self : CellId,
+  position : Int32,
+) -> Result[CellId, S2Error] {
+  if position < 0 || position > 3 {
+    return Err(InvalidChild)
+  }
+  if self.is_leaf() {
+    return Err(LeafHasNoChildren)
+  }
+  let lsb = cell_lsb(self.bits)
+  let first = self.bits - lsb + (lsb >> 2)
+  Ok({ bits: first + (lsb >> 1) * position.to_uint64(), })
+}
+
+///|
+/// Enumerate descendants in Hilbert order with an explicit output limit.
+pub fn CellId::descendants(
+  self : CellId,
+  level : Int32,
+  max_output : Int32,
+) -> Result[Array[CellId], S2Error] {
+  let current = self.level()
+  if level < current || level > 30 {
+    return Err(InvalidLevel)
+  }
+  let count = 1UL << (2 * (level - current))
+  if max_output < 0 || count > max_output.to_uint64() {
+    return Err(ResourceLimit)
+  }
+  let lsb = 1UL << (2 * (30 - level))
+  let first = self.bits - cell_lsb(self.bits) + lsb
+  let step = lsb << 1
+  let output : Array[CellId] = []
+  for n in 0..<count.to_int() {
+    output.push({ bits: first + step * n.to_uint64(), })
+  }
+  Ok(output)
 }

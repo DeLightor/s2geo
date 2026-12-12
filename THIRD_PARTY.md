@@ -34,3 +34,7 @@ coefficients derive from the Cephes Math Library, Copyright 1984, 1987, 1989,
 guarantee. These routines are restricted to the checked latitude/longitude
 range and rewritten for MoonBit, with explicit software fusion to match the
 locked local Go arm64 reference's evaluation order across backends.
+
+The angle and interval primitives in primitives.mbt adapt s1/angle.go,
+s1/interval.go, and r1/interval.go from the pinned golang/geo baseline,
+Copyright 2014 Google Inc., Apache-2.0, rewritten in MoonBit with checked inputs.

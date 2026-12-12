@@ -11,12 +11,23 @@ import {
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub struct Angle {
+  value : Double
+}
+pub fn Angle::degrees(Self) -> Double
+pub fn Angle::from_degrees(Double) -> Result[Self, S2Error]
+pub fn Angle::from_radians(Double) -> Result[Self, S2Error]
+pub fn Angle::radians(Self) -> Double
+
+#derive(Eq, @debug.Debug)
 pub struct CellId {
   bits : UInt64
 }
 pub fn CellId::all_neighbors(Self, Int32, Int32) -> Result[Array[Self], S2Error]
+pub fn CellId::child(Self, Int32) -> Result[Self, S2Error]
 pub fn CellId::children(Self) -> Result[Array[Self], S2Error]
 pub fn CellId::contains(Self, Self) -> Bool
+pub fn CellId::descendants(Self, Int32, Int32) -> Result[Array[Self], S2Error]
 pub fn CellId::edge_neighbors(Self) -> Array[Self]
 pub fn CellId::face(Self) -> Int32
 pub fn CellId::from_face(Int32) -> Result[Self, S2Error]
@@ -27,9 +38,12 @@ pub fn CellId::from_point(Point3) -> Self
 pub fn CellId::from_raw(UInt64) -> Result[Self, S2Error]
 pub fn CellId::from_token(String) -> Result[Self, S2Error]
 pub fn CellId::intersects(Self, Self) -> Bool
+pub fn CellId::is_face(Self) -> Bool
+pub fn CellId::is_leaf(Self) -> Bool
 pub fn CellId::level(Self) -> Int32
 pub fn CellId::next(Self) -> Result[Self, S2Error]
 pub fn CellId::parent(Self, Int32) -> Result[Self, S2Error]
+pub fn CellId::position(Self) -> UInt64
 pub fn CellId::prev(Self) -> Result[Self, S2Error]
 pub fn CellId::range_max(Self) -> UInt64
 pub fn CellId::range_min(Self) -> UInt64
@@ -59,12 +73,43 @@ pub fn Point3::y(Self) -> Double
 pub fn Point3::z(Self) -> Double
 
 #derive(Eq, @debug.Debug)
+pub struct R1Interval {
+  lo : Double
+  hi : Double
+}
+pub fn R1Interval::contains(Self, Double) -> Result[Bool, S2Error]
+pub fn R1Interval::empty() -> Self
+pub fn R1Interval::from_endpoints(Double, Double) -> Result[Self, S2Error]
+pub fn R1Interval::hi(Self) -> Double
+pub fn R1Interval::intersects(Self, Self) -> Bool
+pub fn R1Interval::is_empty(Self) -> Bool
+pub fn R1Interval::lo(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct S1Interval {
+  lo : Double
+  hi : Double
+}
+pub fn S1Interval::contains(Self, Double) -> Result[Bool, S2Error]
+pub fn S1Interval::empty() -> Self
+pub fn S1Interval::from_endpoints(Double, Double) -> Result[Self, S2Error]
+pub fn S1Interval::full() -> Self
+pub fn S1Interval::hi(Self) -> Double
+pub fn S1Interval::intersects(Self, Self) -> Bool
+pub fn S1Interval::is_empty(Self) -> Bool
+pub fn S1Interval::is_full(Self) -> Bool
+pub fn S1Interval::is_inverted(Self) -> Bool
+pub fn S1Interval::lo(Self) -> Double
+
+#derive(Eq, @debug.Debug)
 pub enum S2Error {
   InvalidCellId
   InvalidFace
   InvalidLevel
   InvalidToken
   InvalidPosition
+  InvalidChild
+  InvalidInterval
   InvalidIJ
   NonFinite
   LatitudeOutOfRange

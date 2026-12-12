@@ -82,3 +82,71 @@ test "cap and cell bounds include center and polar longitudes" {
     assert_true(bound.contains_point(vertex))
   }
 }
+
+///|
+test "m3 boundary probe" {
+  let center = @s2geo.Point3::new(
+    0x3fe10e66dc983965UL.reinterpret_as_double(),
+    0x3fe94d1e3c94b217UL.reinterpret_as_double(),
+    0xbfd347b9131f70f1UL.reinterpret_as_double(),
+  ).unwrap()
+  let p = @s2geo.Point3::new(
+    0x3fe58a0bfcf28f4aUL.reinterpret_as_double(),
+    0x3fe58a0bfcf28f4aUL.reinterpret_as_double(),
+    0xbfd39bbc98b9e76fUL.reinterpret_as_double(),
+  ).unwrap()
+  let cap = @s2geo.Cap::from_center_height(
+    center,
+    0x3f91236bfd32bdf9UL.reinterpret_as_double(),
+  ).unwrap()
+  let cell = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(0).unwrap())
+  assert_true(cell.contains_point(p))
+  assert_true(cap.contains_point(p))
+  assert_true(cap.may_intersect_cell(cell))
+}
+
+///|
+test "cap cell tangency with accepted nearly unit center" {
+  let scale = 0.99999999999998
+  let center = @s2geo.Point3::new(
+    0.1 * scale,
+    (1.0 - 0.1 * 0.1).sqrt() * scale,
+    0.0,
+  ).unwrap()
+  let p = @s2geo.Point3::new(0.5.sqrt(), 0.5.sqrt(), 0.0).unwrap()
+  let dx = center.x() - p.x()
+  let dy = center.y() - p.y()
+  let cap = @s2geo.Cap::from_center_height(center, (dx * dx + dy * dy) / 2.0).unwrap()
+  let cell = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(0).unwrap())
+  assert_true(cell.contains_point(p))
+  assert_true(cap.contains_point(p))
+  assert_true(cap.may_intersect_cell(cell))
+}
+
+///|
+test "caps touching low-level cell vertices do not miss intersection" {
+  let axes = [
+    @s2geo.Point3::new(1.0, 0.0, 0.0).unwrap(),
+    @s2geo.Point3::new(0.0, 0.0, 1.0).unwrap(),
+    @s2geo.Point3::new(1.0 / 3.0.sqrt(), 1.0 / 3.0.sqrt(), 1.0 / 3.0.sqrt()).unwrap(),
+  ]
+  for face in 0..<6 {
+    for
+      id in @s2geo.CellId::from_face(face).unwrap().descendants(3, 64).unwrap() {
+      let cell = @s2geo.Cell::from_cell_id(id)
+      for point in cell.vertices() {
+        for axis in axes {
+          let dx = axis.x() - point.x()
+          let dy = axis.y() - point.y()
+          let dz = axis.z() - point.z()
+          let cap = @s2geo.Cap::from_center_height(
+            axis,
+            (dx * dx + dy * dy + dz * dz) / 2.0,
+          ).unwrap()
+          assert_true(cap.contains_point(point))
+          assert_true(cap.may_intersect_cell(cell))
+        }
+      }
+    }
+  }
+}

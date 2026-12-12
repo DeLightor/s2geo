@@ -21,6 +21,10 @@ type Request struct {
 	LatF64Hex          string   `json:"lat_f64_hex"`
 	LngF64Hex          string   `json:"lng_f64_hex"`
 	Level              int      `json:"level"`
+	MinLevel           int      `json:"min_level"`
+	MaxLevel           int      `json:"max_level"`
+	LevelMod           int      `json:"level_mod"`
+	MaxCells           int      `json:"max_cells"`
 	CellIDHex          string   `json:"cell_id_hex"`
 	OtherIDHex         string   `json:"other_id_hex"`
 	Token              string   `json:"token"`
@@ -175,6 +179,42 @@ func centroidTerms(ids s2.CellUnion) ([]string, []string) {
 
 func handleRequest(req Request) Response {
 	switch req.Op {
+	case "cover_cap", "cover_rect":
+		if req.MinLevel < 0 || req.MaxLevel > 30 || req.MinLevel > req.MaxLevel || req.LevelMod < 1 || req.LevelMod > 3 || req.MaxCells < 1 {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cover_options"}
+		}
+		// The reference process has a bounded input domain; it is not the
+		// production coverer and must not enumerate an enormous minimum level.
+		if req.MinLevel > 6 || req.MaxCells > 10000 {
+			return Response{ID: req.ID, Op: req.Op, Error: "resource_limit"}
+		}
+		fields := []string{req.XF64Hex, req.YF64Hex, req.ZF64Hex, req.HeightF64Hex}
+		if req.Op == "cover_rect" {
+			fields = []string{req.LatF64Hex, req.LngF64Hex, req.LatSizeF64Hex, req.LngSizeF64Hex}
+		}
+		values := make([]float64, 4)
+		for i, field := range fields {
+			value, ok := parseF64Hex(field)
+			if !ok || math.IsNaN(value) || math.IsInf(value, 0) {
+				return Response{ID: req.ID, Op: req.Op, Error: "invalid_coordinate"}
+			}
+			values[i] = value
+		}
+		var region s2.Region
+		if req.Op == "cover_cap" {
+			center := s2.Point{Vector: r3.Vector{X: values[0], Y: values[1], Z: values[2]}}
+			if !center.IsUnit() {
+				return Response{ID: req.ID, Op: req.Op, Error: "invalid_point"}
+			}
+			region = s2.CapFromCenterHeight(center, values[3])
+		} else {
+			if math.Abs(values[0]) > 90 || math.Abs(values[1]) > 180 {
+				return Response{ID: req.ID, Op: req.Op, Error: "coordinate_out_of_range"}
+			}
+			region = s2.RectFromCenterSize(s2.LatLngFromDegrees(values[0], values[1]), s2.LatLngFromDegrees(values[2], values[3]))
+		}
+		coverer := s2.RegionCoverer{MinLevel: req.MinLevel, MaxLevel: req.MaxLevel, LevelMod: req.LevelMod, MaxCells: req.MaxCells}
+		return Response{ID: req.ID, Op: req.Op, OK: true, CellIDsHex: unionHex(coverer.Covering(region))}
 	case "latlng_to_cellid":
 		lat, latOK := parseF64Hex(req.LatF64Hex)
 		lng, lngOK := parseF64Hex(req.LngF64Hex)

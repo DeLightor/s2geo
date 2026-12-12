@@ -60,3 +60,26 @@ test "rectangle bounds contain point and cover face cell" {
   )
   assert_false(point.contains_cell(cell))
 }
+
+///|
+test "rectangle cell intersection retains edges poles and the date line" {
+  let equator = @s2geo.LatLngRect::from_latlng(
+    @s2geo.LatLng::from_degrees(0.0, 45.0).unwrap(),
+  )
+  let face0 = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(0).unwrap())
+  let face1 = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(1).unwrap())
+  assert_true(equator.may_intersect_cell(face0))
+  assert_true(equator.may_intersect_cell(face1))
+  let date_line = @s2geo.LatLngRect::from_latlng(
+    @s2geo.LatLng::from_degrees(0.0, -180.0).unwrap(),
+  )
+  let face3 = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(3).unwrap())
+  assert_true(date_line.may_intersect_cell(face3))
+  let north = @s2geo.LatLngRect::from_latlng(
+    @s2geo.LatLng::from_degrees(90.0, 180.0).unwrap(),
+  )
+  let face2 = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_face(2).unwrap())
+  assert_true(north.may_intersect_cell(face2))
+  assert_false(@s2geo.LatLngRect::empty().may_intersect_cell(face0))
+  assert_false(date_line.may_intersect_cell(face0))
+}

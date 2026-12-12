@@ -199,3 +199,15 @@ func TestM2ExtendedGeometryFields(t *testing.T) {
 		}
 	}
 }
+
+func TestCoverCapRequest(t *testing.T) {
+	req := Request{ID: "cover", Op: "cover_cap", XF64Hex: f64Hex(1), YF64Hex: f64Hex(0), ZF64Hex: f64Hex(0), HeightF64Hex: f64Hex(0.1), MinLevel: 1, MaxLevel: 4, LevelMod: 1, MaxCells: 8}
+	got := handleRequest(req)
+	if !got.OK || len(got.CellIDsHex) == 0 {
+		t.Fatalf("expected cap covering: %+v", got)
+	}
+	req.MinLevel = 5
+	if bad := handleRequest(req); bad.OK {
+		t.Fatalf("accepted invalid options: %+v", bad)
+	}
+}

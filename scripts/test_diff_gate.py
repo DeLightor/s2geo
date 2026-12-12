@@ -8,10 +8,38 @@ import tempfile
 import unittest
 import diff_gate
 import diff_l2
+import diff_l3
 
 ROOT = Path(__file__).resolve().parents[1]
 
 class GateTests(unittest.TestCase):
+    def test_l3_corpus_and_output_fail_closed(self):
+        self.assertTrue(diff_l3.corpus(ROOT / 'testdata/l3_vectors.json'))
+        self.assertEqual(diff_l3.parse_coverings('L3|0|empty\nL3|0|10\n', 1), [[16]])
+        for output in ('', 'L3|0|10\n', 'L3|1|empty\n', 'L3|0|empty\nL3|0|oops\n'):
+            with self.assertRaises(RuntimeError):
+                diff_l3.parse_coverings(output, 1)
+        with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
+            path = Path(directory) / 'vectors.json'
+            path.write_text('{}')
+            with self.assertRaises(RuntimeError):
+                diff_l3.corpus(path)
+
+    def test_l3_missing_coverage_fault_fails_on_all_backends(self):
+        fixture = ROOT / 's2_gate_selfcheck_test.mbt'
+        if fixture.exists():
+            self.fail('refusing to overwrite self-check fixture')
+        case = ('cap', (1.0, 0.0, 0.0, 0.1), (0, 4, 1, 8))
+        body = diff_l3.emit_case(0, case).replace('normalized0.contains_point(point)', 'false')
+        fixture.write_text('///|\ntest "s2_gate_l3_fault" {\n' + body + '\n}\n')
+        try:
+            for target in diff_gate.TARGETS:
+                p = subprocess.run(['moon', 'test', '--target', target, '--filter', 's2_gate_l3_fault'], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertNotEqual(p.returncode, 0, target + ': ' + p.stdout)
+                self.assertIn('Total tests: 1, passed: 0, failed: 1.', p.stdout)
+        finally:
+            fixture.unlink(missing_ok=True)
+
     def test_summary_requires_nonempty_exact_counts_and_zero_exit(self):
         good = "Total tests: 3, passed: 3, failed: 0."
         self.assertTrue(diff_gate.valid_test_summary(0, good, 3))

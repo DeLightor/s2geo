@@ -20,7 +20,13 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 - `cellunion.mbt` adapts normalization and cell-set operations from `s2/cellunion.go`, rewritten in MoonBit as a separate normalized type with bounded expansion.
 - `cell.mbt` adapts `s2/cell.go`, `s2/stuv.go`, `s2/point.go`, and `s2/point_measures.go`, Copyright 2014 and 2018 Google Inc., with checked vertex indices.
 - `cap.mbt` adapts `s2/cap.go` and `s1/chordangle.go`, Copyright 2014 and 2015 Google Inc., with checked finite inputs and unit centers.
+- The cap/cell predicate deliberately adds a linear rounding margin: for a
+  documented exact edge tangency the pinned Go `Cap.IntersectsCell` returns
+  false while the MoonBit predicate conservatively returns true. The margin
+  also accounts for the constructor's accepted near-unit center tolerance.
 - `rect.mbt` adapts `s2/rect.go` and `s1/interval.go`, Copyright 2014 Google Inc., using checked angle and coordinate inputs.
+- `coverer.mbt` implements a budgeted breadth-first outer covering independently;
+  `s2/regioncoverer.go` is the pinned behavioral reference, not copied source.
 - `tools/s2-oracle-go/` is a thin differential-testing harness that imports `github.com/golang/geo/s2` at the pinned commit via `go.mod`/`go.sum` without bundling upstream Go source code into this repository or into `mooncakes.io` packages.
 
 ## Trademark Notice (Apache-2.0 Section 6)

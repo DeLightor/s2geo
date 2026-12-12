@@ -103,6 +103,26 @@ pub fn CellId::to_point(Self) -> Point3
 pub fn CellId::to_token(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub struct ConstrainedCovering {
+  // private fields
+}
+pub fn ConstrainedCovering::cell_ids(Self) -> Array[CellId]
+pub fn ConstrainedCovering::normalized(Self) -> NormalizedCellUnion
+
+#derive(Eq, @debug.Debug)
+pub struct CoverOptions {
+  // private fields
+}
+pub fn CoverOptions::new(Int32, Int32, Int32, Int32) -> Result[Self, S2Error]
+
+#derive(Eq, @debug.Debug)
+pub struct CoverageBudget {
+  // private fields
+}
+pub fn CoverageBudget::default() -> Self
+pub fn CoverageBudget::new(Int32, Int32, Int32) -> Result[Self, S2Error]
+
+#derive(Eq, @debug.Debug)
 pub struct LatLng {
   lat : Double
   lng : Double
@@ -134,6 +154,7 @@ pub fn LatLngRect::is_point(Self) -> Bool
 pub fn LatLngRect::is_valid(Self) -> Bool
 pub fn LatLngRect::lat_interval(Self) -> R1Interval
 pub fn LatLngRect::lng_interval(Self) -> S1Interval
+pub fn LatLngRect::may_intersect_cell(Self, Cell) -> Bool
 pub fn LatLngRect::rect_bound(Self) -> Self
 pub fn LatLngRect::size(Self) -> LatLng
 pub fn LatLngRect::union(Self, Self) -> Self
@@ -160,6 +181,7 @@ pub fn NormalizedCellUnion::is_empty(Self) -> Bool
 pub fn NormalizedCellUnion::len(Self) -> Int32
 pub fn NormalizedCellUnion::normalize(Array[CellId]) -> Self
 pub fn NormalizedCellUnion::rect_bound(Self) -> LatLngRect
+pub fn NormalizedCellUnion::to_constrained(Self, CoverOptions, CoverageBudget) -> Result[ConstrainedCovering, S2Error]
 pub fn NormalizedCellUnion::union(Self, Self) -> Self
 
 #derive(Eq, @debug.Debug)
@@ -185,6 +207,14 @@ pub fn R1Interval::hi(Self) -> Double
 pub fn R1Interval::intersects(Self, Self) -> Bool
 pub fn R1Interval::is_empty(Self) -> Bool
 pub fn R1Interval::lo(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct RegionCoverer {
+  // private fields
+}
+pub fn RegionCoverer::cover_cap(Self, Cap) -> Result[ConstrainedCovering, S2Error]
+pub fn RegionCoverer::cover_rect(Self, LatLngRect) -> Result[ConstrainedCovering, S2Error]
+pub fn RegionCoverer::new(CoverOptions, CoverageBudget) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct S1Interval {
@@ -219,6 +249,7 @@ pub enum S2Error {
   LongitudeOutOfRange
   ZeroVector
   ResourceLimit
+  InvalidCoverOptions
   LeafHasNoChildren
 }
 

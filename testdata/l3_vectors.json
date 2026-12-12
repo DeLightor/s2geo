@@ -1,0 +1,14 @@
+{
+  "copyright": "Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.",
+  "cap_cell_tangencies": [
+    {
+      "name": "face0_exact_edge_go_false_negative",
+      "face": 0,
+      "center_f64_hex": ["3fe10e66dc983965", "3fe94d1e3c94b217", "bfd347b9131f70f1"],
+      "height_f64_hex": "3f91236bfd32bdf9",
+      "point_f64_hex": ["3fe58a0bfcf28f4a", "3fe58a0bfcf28f4a", "bfd39bbc98b9e76f"],
+      "expected_go_intersects": false,
+      "expected_conservative_intersects": true
+    }
+  ]
+}

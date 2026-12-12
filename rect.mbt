@@ -417,6 +417,13 @@ pub fn LatLngRect::contains_cell(self : LatLngRect, cell : Cell) -> Bool {
 }
 
 ///|
+/// A conservative intersection test. Cell bounds include the curved edges,
+/// poles and longitude wrap; overlapping bounds can still be a false positive.
+pub fn LatLngRect::may_intersect_cell(self : LatLngRect, cell : Cell) -> Bool {
+  self.intersects_rect(cell.rect_bound())
+}
+
+///|
 fn rect_point(lat : Double, lng : Double) -> Point3 {
   let cos_lat = go_trig(lat, true)
   {

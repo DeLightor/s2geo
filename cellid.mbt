@@ -22,6 +22,7 @@ pub enum S2Error {
   LongitudeOutOfRange
   ZeroVector
   ResourceLimit
+  InvalidCoverOptions
   LeafHasNoChildren
 }
 

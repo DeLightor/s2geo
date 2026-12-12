@@ -4,12 +4,10 @@ A pure-MoonBit implementation of the S2 cell identifier and spherical
 coordinate foundations, using the Go S2 port at commit
 `060cd74ed0c3091d6976a8b79cdc9b7313294aa4` as the reference.
 
-The current M1 scope covers checked CellId construction, 30-level Hilbert
-indexing, coordinates and cell centers, hierarchy, ranges, traversal, bounded
-descendant enumeration, and cross-face neighbors. It also provides checked
-angles and one-dimensional linear and circular intervals. Cell geometry,
-cell unions, regions and covering are future work; the project is not yet a
-complete S2 implementation.
+The current scope includes checked CellId and coordinate primitives, Cell
+geometry, normalized cell unions, spherical caps and latitude/longitude
+rectangles, and bounded outer coverings. It does not implement polygons,
+spatial indexes, interior coverings, or the full S2 API.
 
 The module name `delightor/s2geo` is a local placeholder. Confirm the final
 registered namespace before publishing.
@@ -19,6 +17,15 @@ registered namespace before publishing.
 Constructors reject invalid inputs with `S2Error`. CellId values can only be
 created through checked APIs; `all_neighbors` and `descendants` require an
 explicit output budget.
+
+`RegionCoverer` produces a `ConstrainedCovering` whose levels obey the chosen
+minimum, maximum, and level modulus; its normalized cell union is a separate
+type. `max_cells` is a soft quality target, while `CoverageBudget` bounds
+candidate work, output, and steps and returns `ResourceLimit` on exhaustion.
+`NormalizedCellUnion::to_constrained` converts an existing union under the same
+level rules and budget, coarsening cells when necessary to preserve coverage.
+Rectangle/cell intersection uses conservative bounding rectangles, so it can
+return false positives.
 
 ```moonbit
 let location = match @s2geo.LatLng::from_degrees(37.7749, -122.4194) {
@@ -57,12 +64,17 @@ moon build --target wasm-gc
 moon test --target wasm-gc
 (cd tools/s2-oracle-go && go mod verify && go test -v ./...)
 python3 scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc
+python3 scripts/diff_gate.py --tier L2 --seed 20261212 --targets native,js,wasm-gc
+python3 scripts/diff_gate.py --tier L3 --seed 20261212 --targets native,js,wasm-gc
 ```
 
 The L1 gate checks the actual locked Go revision, oracle and backend result
 counts, strict integer and boolean results, explicit floating-point tolerances,
-and its own failure paths. It generates temporary test fixtures and removes
-them on exit. Go tools and the gate are excluded from the MoonBit package.
+and its own failure paths. L2 compares geometry, and L3 checks covering
+structure and independently sampled coverage against the pinned reference.
+Sampling is not an exhaustive proof over the sphere. The gates generate
+temporary test fixtures and remove them on exit. Go tools and the gate are
+excluded from the MoonBit package.
 
 ## Attribution
 

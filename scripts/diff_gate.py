@@ -131,7 +131,7 @@ def emit_case(n, lat, lng, level, leaf, parent, info, neighbors, relation, previ
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tier", required=True, choices=["L1", "L2"])
+    parser.add_argument("--tier", required=True, choices=["L1", "L2", "L3"])
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--targets", required=True)
     args = parser.parse_args()
@@ -143,6 +143,10 @@ def main():
     if args.tier == "L2":
         from diff_l2 import run_l2
         run_l2(args.seed, targets)
+        return
+    if args.tier == "L3":
+        from diff_l3 import run_l3
+        run_l3(args.seed, targets)
         return
     print(command([sys.executable, "-B", str(ROOT / "scripts/test_diff_gate.py")], ROOT), end="", flush=True)
     module = json.loads(command(["go", "mod", "download", "-json", "github.com/golang/geo"], ORACLE))

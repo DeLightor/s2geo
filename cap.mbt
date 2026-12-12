@@ -269,18 +269,27 @@ fn Cap::intersects_cell_interior(
     return true
   }
   let sin2 = self.chord * (1.0 - 0.25 * self.chord)
+  let center_norm2 = cell_vec_dot(self.center_point, self.center_point)
+  let unit_roundoff = 1.1102230246251565e-16
+  // Constructors accept centers within cap_is_unit's tolerance, so account
+  // for that normalization error as well as arithmetic rounding.
+  let center_error = (center_norm2 - 1.0).abs()
   for index in 0..<4 {
     let edge = cell.edge(index)
     let dot = cell_vec_dot(self.center_point, edge)
     if dot > 0.0 {
       continue
     }
-    if dot * dot > sin2 * cell_vec_dot(edge, edge) {
+    let scale = (center_norm2 * cell_vec_dot(edge, edge)).sqrt()
+    if -dot >
+      sin2.sqrt() * scale + (32.0 * unit_roundoff + center_error) * scale {
       return false
     }
     let direction = cell_vec_cross(edge, self.center_point)
-    if cell_vec_dot(direction, vertices[index]) < 0.0 &&
-      cell_vec_dot(direction, vertices[(index + 1) & 3]) > 0.0 {
+    // Use the operands' scale: the cross product itself may nearly cancel.
+    let dir_eps = 32.0 * unit_roundoff * scale
+    if cell_vec_dot(direction, vertices[index]) <= dir_eps &&
+      cell_vec_dot(direction, vertices[(index + 1) & 3]) >= -dir_eps {
       return true
     }
   }
@@ -300,9 +309,14 @@ pub fn Cap::contains_cell(self : Cap, cell : Cell) -> Bool {
 
 ///|
 pub fn Cap::may_intersect_cell(self : Cap, cell : Cell) -> Bool {
+  if self.is_empty() {
+    return false
+  }
   let vertices = cell.vertices()
   for vertex in vertices {
-    if self.contains_point(vertex) {
+    let distance = cap_chord_distance(self.center_point, vertex)
+    let scale = if distance > self.chord { distance } else { self.chord }
+    if distance <= self.chord + 32.0 * 1.1102230246251565e-16 * scale {
       return true
     }
   }

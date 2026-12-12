@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 set -euo pipefail
 
 MODE="${1:---working-tree}"

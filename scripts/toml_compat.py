@@ -1,3 +1,4 @@
+# Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 """Minimal stdlib-only TOML loader for the lock files (Python 3.8+).
 
 Covers exactly the subset used by toolchain.lock / tools/upstream.lock:

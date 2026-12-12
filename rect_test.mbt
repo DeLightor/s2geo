@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "rectangle crosses date line and contains appropriate points" {
   let center = @s2geo.LatLng::from_degrees(0.0, 170.0).unwrap()

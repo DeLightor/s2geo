@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "cap constructors and spherical predicates" {
   let axis = @s2geo.Point3::new(1.0, 0.0, 0.0).unwrap()

@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "angle conversion rejects nonfinite values" {
   let angle = match @s2geo.Angle::from_degrees(180.0) {

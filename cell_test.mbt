@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "face cell vertices and closed boundary containment" {
   let id = match @s2geo.CellId::from_face(0) {

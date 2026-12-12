@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "software fma rounds cancellation underflow and overflow once" {
   let cases : Array[(UInt64, UInt64, UInt64, UInt64)] = [

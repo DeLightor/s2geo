@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "cell union normalizes recursively and isolates its cell list" {
   let face = match @s2geo.CellId::from_face(0) {

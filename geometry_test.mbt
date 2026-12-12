@@ -1,3 +1,5 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+
 ///|
 test "lat lng maps polar dateline and city fixtures to S2 leaves" {
   let fixtures : Array[(Double, Double, UInt64)] = [

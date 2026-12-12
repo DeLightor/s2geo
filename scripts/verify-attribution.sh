@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+# Read-only verification of locked source digests and attribution headers.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${GOMODCACHE:?source ops/toolchain-env.sh first}"
+: "${GOROOT:?source ops/toolchain-env.sh first}"
+python3 -B - <<'PY'
+import hashlib
+import os
+from pathlib import Path
+import sys
+import tomllib
+
+root = Path.cwd()
+lock = tomllib.loads((root / 'tools/upstream.lock').read_text())
+geo = Path(os.environ['GOMODCACHE']) / 'github.com/golang' / ('geo@' + lock['go_pseudo_version'])
+entries = lock['file_map']
+if len(entries) != 21:
+    sys.exit(f'expected 21 mappings, got {len(entries)}')
+errors = []
+for entry in entries:
+    name = entry['upstream']
+    upstream = (Path(os.environ['GOROOT']) / 'src' / name.split(':', 1)[1]
+                if name.startswith('go1.27.5:') else geo / name)
+    local = root / entry['local']
+    for kind, path, expected in [('upstream', upstream, entry['upstream_sha256']),
+                                 ('local', local, entry['local_sha256'])]:
+        try:
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError as exc:
+            errors.append(f'{kind} {path}: {exc}')
+            continue
+        if actual != expected:
+            errors.append(f'{kind} {path}: expected {expected}, got {actual}')
+    if upstream.exists():
+        header = '\n'.join(upstream.read_text().splitlines()[:8])
+        if name.startswith('go1.27.5:'):
+            if 'The Go Authors' not in header or 'BSD-style' not in header:
+                errors.append(f'{upstream}: missing Go copyright/license header')
+        elif 'Copyright' not in header or 'Apache License' not in header:
+            errors.append(f'{upstream}: missing upstream copyright/license header')
+    if local.exists():
+        header = '\n'.join(local.read_text().splitlines()[:6])
+        if 'Copyright' not in header or ('Apache License' not in header and 'BSD-3-Clause' not in header):
+            errors.append(f'{local}: missing copyright/license header')
+        if name.startswith('go1.27.5:') and ('The Go Authors' not in header or 'LICENSE-GO' not in header):
+            errors.append(f'{local}: missing Go attribution')
+        if not name.startswith('go1.27.5:') and entry['local'] != 'coverer.mbt' and 'Google Inc.' not in header:
+            errors.append(f'{local}: missing Google attribution')
+for path in sorted(root.glob('*.mbt')):
+    if path.name in ('s2_diff_generated_test.mbt', 's2_gate_selfcheck_test.mbt'):
+        continue
+    header = '\n'.join(path.read_text().splitlines()[:6])
+    if 'Copyright' not in header or ('Apache License' not in header and 'BSD-3-Clause' not in header):
+        errors.append(f'{path}: missing copyright/license header')
+if errors:
+    print('\n'.join(errors), file=sys.stderr)
+    sys.exit(1)
+print(f'PASS: {len(entries)} upstream/local SHA-256 mappings and source headers')
+PY

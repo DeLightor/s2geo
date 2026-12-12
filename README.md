@@ -1,84 +1,50 @@
 # s2geo
 
-A pure-MoonBit implementation of the S2 cell identifier and spherical
-coordinate foundations, using the Go S2 port at commit
-`060cd74ed0c3091d6976a8b79cdc9b7313294aa4` as the reference.
+Pure MoonBit spherical cell indexing and bounded region coverings, based on the S2 cell hierarchy and checked against a pinned Go S2 reference. It supports native, JavaScript and Wasm-GC targets.
 
-The current scope includes checked CellId and coordinate primitives, Cell
-geometry, normalized cell unions, spherical caps and latitude/longitude
-rectangles, and bounded outer coverings. It does not implement polygons,
-spatial indexes, interior coverings, or the full S2 API.
+![Cross-dateline viewport and its covering cells](docs/assets/s1-dateline-covering.svg)
+![A spherical radius query at a cube-face edge](docs/assets/s2-cap-radius-covering.svg)
 
-The module name `delightor/s2geo` is a local placeholder. Confirm the final
-registered namespace before publishing.
+These static diagrams come from actual `s2geo` covering cell vertices; their renderer is `scripts/render-svg-assets.py`. The edges are shown as straight segments in an equirectangular projection. The date-line cells are split and closed at ±180°.
 
-## Use
+## Start in 60 seconds
 
-Constructors reject invalid inputs with `S2Error`. CellId values can only be
-created through checked APIs; `all_neighbors` and `descendants` require an
-explicit output budget.
+With MoonBit installed, run the included example:
 
-`RegionCoverer` produces a `ConstrainedCovering` whose levels obey the chosen
-minimum, maximum, and level modulus; its normalized cell union is a separate
-type. `max_cells` is a soft quality target, while `CoverageBudget` bounds
-candidate work, output, and steps and returns `ResourceLimit` on exhaustion.
-`NormalizedCellUnion::to_constrained` converts an existing union under the same
-level rules and budget, coarsening cells when necessary to preserve coverage.
-Rectangle/cell intersection uses conservative bounding rectangles, so it can
-return false positives.
+```sh
+moon run examples/minimal --target native
+```
+
+The core of [`examples/minimal`](examples/minimal/main.mbt) is:
 
 ```moonbit
-let location = match @s2geo.LatLng::from_degrees(37.7749, -122.4194) {
-  Ok(value) => value
-  Err(_) => abort("invalid location")
-}
-let leaf = @s2geo.CellId::from_lat_lng(location)
-let cell = match leaf.parent(12) {
-  Ok(value) => value
-  Err(_) => abort("invalid level")
-}
-println(cell.to_token())
+let ll = @s2geo.LatLng::from_degrees(31.23, 121.47).unwrap()
+let id = @s2geo.CellId::from_lat_lng(ll)
+let size = @s2geo.Angle::from_degrees(2.0).unwrap()
+let rect = @s2geo.LatLngRect::from_center_size(ll, size, size)
+let opts = @s2geo.CoverOptions::new(0, 8, 1, 8).unwrap()
+let coverer = @s2geo.RegionCoverer::new(opts, @s2geo.CoverageBudget::default())
+let covering = coverer.cover_rect(rect).unwrap()
 ```
 
-Longitude inputs must be in [-180, 180] and latitude in [-90, 90]. Both
-endpoints of longitude are accepted; at exact S2 cell boundaries their cell
-selection follows the locked Go reference's floating-point calculation.
-The deterministic trigonometry reproduces the evaluation order of the local
-Go 1.27.5 arm64 reference, including fused multiply-add. Other Go builds may
-make different floating-point choices at boundaries, so validate against the
-intended reference and platform.
+From a full source checkout with MoonBit, Python 3 and Go available, `bash scripts/matrix-verify.sh` runs the minimal example and all three scenario gates. The competition's locked toolchain requires sourcing its `ops/toolchain-env.sh` first. The examples and verification scripts are excluded from the published package.
 
-## Verify locally
+## What it does
 
-```bash
-moon fmt --check
-moon info
-moon check --deny-warn --target native
-moon build --target native
-moon test --target native
-moon check --deny-warn --target js
-moon build --target js
-moon test --target js
-moon check --deny-warn --target wasm-gc
-moon build --target wasm-gc
-moon test --target wasm-gc
-(cd tools/s2-oracle-go && go mod verify && go test -v ./...)
-python3 scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc
-python3 scripts/diff_gate.py --tier L2 --seed 20261212 --targets native,js,wasm-gc
-python3 scripts/diff_gate.py --tier L3 --seed 20261212 --targets native,js,wasm-gc
-```
+- Checked latitude/longitude and CellId construction, tokens, parents, neighbors and cell vertices.
+- Spherical caps and rectangles; normalized cell unions with set operations.
+- Bounded outer coverings with explicit level constraints and work budgets. `max_cells` is a quality target: a minimum level can require more cells. Rectangle tests are conservative and can admit false positives; filter candidates precisely.
 
-The L1 gate checks the actual locked Go revision, oracle and backend result
-counts, strict integer and boolean results, explicit floating-point tolerances,
-and its own failure paths. L2 compares geometry, and L3 checks covering
-structure and independently sampled coverage against the pinned reference.
-Sampling is not an exhaustive proof over the sphere. The gates generate
-temporary test fixtures and remove them on exit. Go tools and the gate are
-excluded from the MoonBit package.
+**Non-goals:** polygons, general spatial indexes, interior coverings, a complete S2 API, and exhaustive formal proof of spherical geometry. Union operations do not have a unified total-work budget. Boundary choices reproduce the locked Go reference's floating-point evaluation on the measured platform; other platforms may differ.
 
-## Attribution
+## Evidence and measurements
 
-The project is licensed under Apache-2.0; adapted Go standard-library routines
-are under BSD-3-Clause. See [LICENSE](LICENSE), [LICENSE-GO](LICENSE-GO) and
-[THIRD_PARTY.md](THIRD_PARTY.md) for sources, modifications, notices and license
-terms. This independent community project is not an official Google product.
+[The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` after sourcing the toolchain to reproduce them.
+
+## Choosing a grid
+
+[S2](https://s2geometry.io/devguide/s2cell_hierarchy) projects six cube faces to the sphere and recursively divides each cell into four; its cell hierarchy and range operations suit hierarchical candidate filtering. [H3](https://h3geo.org/docs/) uses mostly hexagonal cells plus pentagons, useful for hexagonal neighborhood and aggregation workflows; its parent/child relation is exact as an index but only approximate geometrically. [HEALPix](https://healpix.sourceforge.io/html/intro.htm) offers equal-area, iso-latitude pixels and is designed for spherical data and harmonic analysis. Choose by geometry, interoperability and workload; this library implements neither H3 nor HEALPix.
+
+## License and attribution
+
+The project is licensed under [Apache-2.0](LICENSE). Adapted Go standard-library routines carry the [Go BSD-3-Clause license](LICENSE-GO); sources and Cephes attribution are in [THIRD_PARTY.md](THIRD_PARTY.md). This independent project is not affiliated with or endorsed by Google or the official S2 project. Apache-2.0 section 6 does not grant permission to use contributors' trade names, trademarks, service marks or product names except as stated there.

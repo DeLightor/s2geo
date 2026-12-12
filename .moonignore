@@ -8,7 +8,7 @@ tools/
 scripts/
 testdata/
 examples/
-benchmarks/results/
+benchmarks/
 docs/raw/
 docs/superpowers/
 toolchain.lock

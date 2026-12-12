@@ -1,0 +1,6 @@
+import {
+  "delightor/s2geo",
+  "moonbitlang/core/math",
+}
+
+pkgtype(kind: "executable")

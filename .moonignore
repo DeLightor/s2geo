@@ -21,3 +21,4 @@ credentials.json
 
 # Generated differential fixtures are never published
 s2_diff_generated_test.mbt
+s2_gate_selfcheck_test.mbt

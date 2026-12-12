@@ -10,3 +10,5 @@ credentials.json
 *.tar.gz
 *.exe
 tools/s2-oracle-go/s2-oracle
+s2_diff_generated_test.mbt
+s2_gate_selfcheck_test.mbt

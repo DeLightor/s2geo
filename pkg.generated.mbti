@@ -62,6 +62,24 @@ pub fn LatLng::lat_degrees(Self) -> Double
 pub fn LatLng::lng_degrees(Self) -> Double
 
 #derive(Eq, @debug.Debug)
+pub struct NormalizedCellUnion {
+  // private fields
+}
+pub fn NormalizedCellUnion::cell_ids(Self) -> Array[CellId]
+pub fn NormalizedCellUnion::contains_cell_id(Self, CellId) -> Bool
+pub fn NormalizedCellUnion::contains_point(Self, Point3) -> Bool
+pub fn NormalizedCellUnion::contains_union(Self, Self) -> Bool
+pub fn NormalizedCellUnion::denormalize(Self, Int32, Int32) -> Result[Array[CellId], S2Error]
+pub fn NormalizedCellUnion::difference(Self, Self) -> Self
+pub fn NormalizedCellUnion::from_cell_ids(Array[CellId]) -> Self
+pub fn NormalizedCellUnion::intersection(Self, Self) -> Self
+pub fn NormalizedCellUnion::intersects_cell_id(Self, CellId) -> Bool
+pub fn NormalizedCellUnion::intersects_union(Self, Self) -> Bool
+pub fn NormalizedCellUnion::is_empty(Self) -> Bool
+pub fn NormalizedCellUnion::len(Self) -> Int32
+pub fn NormalizedCellUnion::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
 pub struct Point3 {
   x : Double
   y : Double

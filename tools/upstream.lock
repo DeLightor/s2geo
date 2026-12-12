@@ -8,3 +8,65 @@ commit_date_utc = "2026-12-11T04:06:59Z"
 go_pseudo_version = "v0.0.0-20261211040659-060cd74ed0c3"
 license = "Apache-2.0"
 upstream_notice_file = "none"
+
+# SHA-256 digests refer to the pinned golang/geo files, Go 1.27.5 files,
+# and the corresponding rewritten MoonBit files, respectively.
+[[file_map]]
+upstream = "s2/cellunion.go"
+upstream_sha256 = "280ebbbab3fb1489fdb47d63b886cd512dacb8daec3966d0bba9aa2086a4fbae"
+local = "cellunion.mbt"
+local_sha256 = "292b32349d2a34f951cb2e3dc48ba5f9711de31e518606e1d1ad20422ab6f4c9"
+
+[[file_map]]
+upstream = "s2/cellid.go"
+upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
+local = "cellid.mbt"
+local_sha256 = "c8a0d1dc31cfde854e9a5a5f84971e2b421af8ce4c87ab4296ac77f922be20e5"
+
+[[file_map]]
+upstream = "s2/stuv.go"
+upstream_sha256 = "6548915f88c723e46b95e7e70063a723bc64dc70bc69a5ba6236043ab9e33771"
+local = "geometry.mbt"
+local_sha256 = "8cd3fd68f4f2f99e400c11ad287b6629d6c17c6d89029a27407201c515dfbdd1"
+
+[[file_map]]
+upstream = "s2/stuv.go"
+upstream_sha256 = "6548915f88c723e46b95e7e70063a723bc64dc70bc69a5ba6236043ab9e33771"
+local = "neighbors.mbt"
+local_sha256 = "2056c8c4c0e7375876c50e0bbb85cb81259ba69489fc6c5fea0c7c32705d399a"
+
+[[file_map]]
+upstream = "s2/latlng.go"
+upstream_sha256 = "86bb3334479b13623ad82ea439c5b6ac66e9cf66e75b01690c922389b85985e3"
+local = "geometry.mbt"
+local_sha256 = "8cd3fd68f4f2f99e400c11ad287b6629d6c17c6d89029a27407201c515dfbdd1"
+
+[[file_map]]
+upstream = "s1/angle.go"
+upstream_sha256 = "20ea6741ae043717ab3ee07fae0f4e431d5926635a379d22317e5fedfe58f611"
+local = "primitives.mbt"
+local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+
+[[file_map]]
+upstream = "s1/interval.go"
+upstream_sha256 = "e9c83a247f6800bc101746681fa071af9908e02f3dbcd7a00ec2c2ab548c5de9"
+local = "primitives.mbt"
+local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+
+[[file_map]]
+upstream = "r1/interval.go"
+upstream_sha256 = "23eb8c88afd91c5a70482b501ae1b9ff2dc59f279c4e6fd8ea4f56a8c0fd0d22"
+local = "primitives.mbt"
+local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+
+[[file_map]]
+upstream = "go1.27.5:math/sin.go"
+upstream_sha256 = "913640c10f5093e8cdaafa1ebebbf5175b5a156bdc0fa89d77350dd4dad3be9b"
+local = "go_trig.mbt"
+local_sha256 = "6c5526fcecfaba649dc58cd9519982b1ba0ea575e3a202b6a82fd628f669760d"
+
+[[file_map]]
+upstream = "go1.27.5:math/fma.go"
+upstream_sha256 = "e73845c65d1cfc98669fe58d2af47269727d41b554475056f66c41a4f21d0669"
+local = "go_fma.mbt"
+local_sha256 = "3591294f64e504611c96ca57320c9d0a860348d6340afce7a19c2903e35a1e5f"

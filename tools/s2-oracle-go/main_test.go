@@ -11,11 +11,11 @@ import (
 
 func TestLatLngToCellIDJSONLRoundTrip(t *testing.T) {
 	input := strings.Join([]string{
-		`{"id":"eq","op":"latlng_to_cellid","lat_deg":0,"lng_deg":0,"level":12}`,
-		`{"id":"north_pole","op":"latlng_to_cellid","lat_deg":90,"lng_deg":0,"level":30}`,
-		`{"id":"dateline_pos","op":"latlng_to_cellid","lat_deg":0,"lng_deg":180,"level":10}`,
-		`{"id":"dateline_neg","op":"latlng_to_cellid","lat_deg":0,"lng_deg":-180,"level":10}`,
-		`{"id":"bad_level","op":"latlng_to_cellid","lat_deg":10,"lng_deg":20,"level":31}`,
+		`{"id":"eq","op":"latlng_to_cellid","lat_f64_hex":"0000000000000000","lng_f64_hex":"0000000000000000","level":12}`,
+		`{"id":"north_pole","op":"latlng_to_cellid","lat_f64_hex":"4056800000000000","lng_f64_hex":"0000000000000000","level":30}`,
+		`{"id":"dateline_pos","op":"latlng_to_cellid","lat_f64_hex":"0000000000000000","lng_f64_hex":"4066800000000000","level":10}`,
+		`{"id":"dateline_neg","op":"latlng_to_cellid","lat_f64_hex":"0000000000000000","lng_f64_hex":"c066800000000000","level":10}`,
+		`{"id":"bad_level","op":"latlng_to_cellid","lat_f64_hex":"4024000000000000","lng_f64_hex":"4034000000000000","level":31}`,
 	}, "\n") + "\n"
 
 	var out bytes.Buffer
@@ -51,6 +51,66 @@ func TestLatLngToCellIDJSONLRoundTrip(t *testing.T) {
 			if resp.OK || resp.Error != "invalid_level" {
 				t.Fatalf("line %d expected invalid_level error, got %+v", i, resp)
 			}
+		}
+	}
+}
+
+func TestLatLngHexProtocolAndValidation(t *testing.T) {
+	input := strings.Join([]string{
+		`{"id":"zero","op":"latlng_to_cellid","lat_f64_hex":"0000000000000000","lng_f64_hex":"0000000000000000","level":30}`,
+		`{"id":"nan","op":"latlng_to_cellid","lat_f64_hex":"7ff8000000000000","lng_f64_hex":"0000000000000000","level":30}`,
+		`{"id":"bad","op":"latlng_to_cellid","lat_f64_hex":"0","lng_f64_hex":"0000000000000000","level":30}`,
+	}, "\n") + "\n"
+	var out bytes.Buffer
+	if err := runStream(strings.NewReader(input), &out); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("got %d responses", len(lines))
+	}
+	var responses [3]Response
+	for i, line := range lines {
+		if err := json.Unmarshal([]byte(line), &responses[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !responses[0].OK || responses[0].CellIDHex != "1000000000000001" {
+		t.Fatalf("wrong zero response: %+v", responses[0])
+	}
+	if responses[1].OK || responses[1].Error != "non_finite_coordinate" {
+		t.Fatalf("NaN accepted: %+v", responses[1])
+	}
+	if responses[2].OK || responses[2].Error != "invalid_f64_hex" {
+		t.Fatalf("malformed hex accepted: %+v", responses[2])
+	}
+}
+
+func TestCellOperations(t *testing.T) {
+	cases := []struct {
+		req   Request
+		check func(Response) bool
+	}{
+		{Request{Op: "cell_info", CellIDHex: "1000000000000000"}, func(r Response) bool {
+			return r.OK && r.Face == 0 && r.Level == 0 && r.Token == "1" &&
+				r.RangeMinHex == "0000000000000001" && r.RangeMaxHex == "1fffffffffffffff" &&
+				len(r.ChildrenHex) == 4 && r.ChildrenHex[0] == "0400000000000000" &&
+				len(r.EdgeNeighborsHex) == 4 && r.EdgeNeighborsHex[0] == "b000000000000000"
+		}},
+		{Request{Op: "parent", CellIDHex: "1000000000000001", Level: 0}, func(r Response) bool {
+			return r.OK && r.CellIDHex == "1000000000000000"
+		}},
+		{Request{Op: "token_to_cellid", Token: "b"}, func(r Response) bool {
+			return r.OK && r.CellIDHex == "b000000000000000"
+		}},
+		{Request{Op: "cell_info", CellIDHex: "1"}, func(r Response) bool {
+			return !r.OK && r.Error == "invalid_cell_id_hex"
+		}},
+	}
+	for _, tc := range cases {
+		got := handleRequest(tc.req)
+		if !tc.check(got) {
+			t.Errorf("%s: %+v", tc.req.Op, got)
 		}
 	}
 }

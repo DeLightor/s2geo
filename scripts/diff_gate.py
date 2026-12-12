@@ -169,7 +169,7 @@ def main():
     points += [(rng.uniform(-89.999, 89.999), rng.uniform(-179.999, 179.999))
                for _ in range(1000 - len(points))]
     levels = [0, 30, 1, 29, 0, 30, 15] + [rng.randrange(31) for _ in points[7:]]
-    with tempfile.TemporaryDirectory(prefix="s2diff-", dir=os.environ["TMPDIR"]) as tmp:
+    with tempfile.TemporaryDirectory(prefix="s2diff-", dir=os.environ.get("TMPDIR")) as tmp:
         binary = Path(tmp) / "oracle"
         command(["go", "build", "-o", str(binary), "."], ORACLE)
         req = [{"id": str(i), "op": "latlng_to_cellid", "lat_f64_hex": fhex(a),

@@ -253,7 +253,7 @@ def run_l2(seed, targets):
     corpus = load_persistent_vectors(gate.ROOT / "testdata/l2_vectors.json")
     rng = random.Random(seed)
     count = 600
-    with tempfile.TemporaryDirectory(prefix='s2l2-', dir=os.environ['TMPDIR']) as temporary:
+    with tempfile.TemporaryDirectory(prefix='s2l2-', dir=os.environ.get('TMPDIR')) as temporary:
         binary = Path(temporary) / 'oracle'
         gate.command(['go', 'build', '-o', str(binary), '.'], gate.ORACLE)
         cell_requests = []

@@ -173,7 +173,7 @@ def run_l3(seed, targets):
     if json.loads(Path(module['Info']).read_text()).get('Origin', {}).get('Hash') != gate.EXPECTED_SHA:
         raise RuntimeError('upstream hash mismatch')
     gate.command(['go','mod','verify'], gate.ORACLE)
-    with tempfile.TemporaryDirectory(prefix='s2l3-', dir=os.environ['TMPDIR']) as directory:
+    with tempfile.TemporaryDirectory(prefix='s2l3-', dir=os.environ.get('TMPDIR')) as directory:
         binary = Path(directory) / 'oracle'
         gate.command(['go','build','-o',str(binary),'.'], gate.ORACLE)
         requests = [request(i,case) for i,case in enumerate(cases)]

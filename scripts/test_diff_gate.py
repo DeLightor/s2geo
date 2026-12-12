@@ -19,7 +19,7 @@ class GateTests(unittest.TestCase):
         for output in ('', 'L3|0|10\n', 'L3|1|empty\n', 'L3|0|empty\nL3|0|oops\n'):
             with self.assertRaises(RuntimeError):
                 diff_l3.parse_coverings(output, 1)
-        with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as directory:
             path = Path(directory) / 'vectors.json'
             path.write_text('{}')
             with self.assertRaises(RuntimeError):
@@ -50,7 +50,7 @@ class GateTests(unittest.TestCase):
         self.assertFalse(diff_gate.valid_test_summary(0, "", 3))
 
     def test_missing_or_mismatched_oracle_response_rejected(self):
-        with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
             binary = Path(directory) / "oracle"
             for response in ("", '{"id":"wrong","op":"cell_info","ok":true}\n'):
                 binary.write_text("#!/bin/sh\nprintf '%s' '" + response + "'\n")
@@ -76,7 +76,7 @@ class GateTests(unittest.TestCase):
     def test_persisted_vectors_fail_closed(self):
         corpus = diff_l2.load_persistent_vectors(ROOT / "testdata/l2_vectors.json")
         self.assertEqual(set(corpus), diff_gate.L2_REQUIRED_OPS)
-        with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as directory:
             path = Path(directory) / "vectors.json"
             for data in ("{}", '{"cell_geometry": []}', "null"):
                 path.write_text(data)

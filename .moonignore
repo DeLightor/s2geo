@@ -18,3 +18,6 @@ credentials.json
 *.tmp
 *.tar.gz
 *.wasm
+
+# Generated differential fixtures are never published
+s2_diff_generated_test.mbt

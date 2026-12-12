@@ -33,6 +33,33 @@ For each L3 backend the run also recorded three expected resource-limit cases an
 
 The S2 radius example uses 2,000 deterministic POIs and three 300 km queries, including points 0.1 km inside and outside each radius. It compares every match and the first ten sorted results against a full spherical-distance scan; this run reports 15 matches and no missed IDs. S3 uses 5,000 deterministic events; all four rollup levels preserve total weight 15,000 and per-event difference/intersection identities hold. These are finite synthetic workloads, not performance benchmarks.
 
+## Cross-architecture reference exactness
+
+The exact-match comparison above is only valid against the same Go architecture as
+the reference host. Measured 2026-12-12 with the pinned toolchains and `--seed 20261212`:
+
+| Oracle built for | L1 result | Notes |
+|---|---|---|
+| `darwin/arm64` (documented reference host) | 1000/1000, 12 invalid inputs | matches the table above |
+| `darwin/amd64` (Rosetta) | 984/1001, 17 mismatches | same failures as the `ubuntu-latest` CI job |
+
+The 17 mismatches are CellIDs for random points that land within floating-point
+noise of a cell boundary; the MoonBit port reproduces Go's **arm64** rounding
+policy, so an amd64 oracle disagrees on those points while agreeing on the other
+984. Go's `math.Sin`/`Cos`/`Atan2` have architecture-specific implementations, so
+this is a property of the pinned reference, not of the port. The differential job
+in CI therefore runs on an arm64 (`macos-latest`) runner; the `ubuntu-latest` matrix
+jobs still verify build, test and behaviour on x86_64 for everything that is not
+compared bit-exactly.
+
+Reproduce:
+
+```sh
+GOOS=darwin GOARCH=amd64 python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc
+```
+
+
+
 ## Numeric contracts and differences
 
 L1 compares IDs, tokens, levels, hierarchy, ranges, neighbors and booleans exactly. The L1 center coordinate limits are `3e-12` degrees and point-coordinate limit `2e-15`. For the ill-conditioned union cap, the L2 gate computes per-axis tolerances from the measured condition number, bounded between `1e-14` and `1e-9`, then bounds derived height difference by `1e-14 + 1.01 * dc`, where `dc` is the observed axis displacement. Other cap and cell height and rectangle thresholds remain `1e-14`. The gate also checks the normalized constituents' cap and rectangle containment independently. The pinned-reference tangency false negative is an intentional conservative difference, not an exact-match regression.

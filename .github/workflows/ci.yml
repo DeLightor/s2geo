@@ -81,7 +81,13 @@ jobs:
   diff-and-fuzz-go:
     name: Go Reference Oracle & Differential Harness
     needs: [hygiene-and-api]
-    runs-on: ubuntu-latest
+    # The pinned golang/geo oracle is compared bit-exactly. Go's math.Sin/Cos/Atan2
+    # have architecture-specific implementations, so an amd64 (ubuntu-latest) oracle
+    # disagrees with the MoonBit port at ~1.7% of random points that sit on a cell
+    # boundary, while an arm64 oracle matches it exactly. The documented reference
+    # host is arm64, so the exact-match gate must run on an arm64 runner. Keep the
+    # ubuntu matrix jobs for portability of everything that is not bit-exact.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 

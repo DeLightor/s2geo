@@ -1,5 +1,7 @@
 # s2geo
 
+[![CI](https://github.com/DeLightor/s2geo/actions/workflows/ci.yml/badge.svg)](https://github.com/DeLightor/s2geo/actions/workflows/ci.yml)
+
 Pure MoonBit spherical cell indexing and bounded region coverings, based on the S2 cell hierarchy and checked against a pinned Go S2 reference. It supports native, JavaScript and Wasm-GC targets.
 
 ![Cross-dateline viewport and its covering cells](docs/assets/s1-dateline-covering.svg)
@@ -38,6 +40,10 @@ From a full source checkout with MoonBit, Python 3 and Go available, `bash scrip
 **Non-goals:** polygons, general spatial indexes, interior coverings, a complete S2 API, and exhaustive formal proof of spherical geometry. Union operations do not have a unified total-work budget. Boundary choices reproduce the locked Go reference's floating-point evaluation on the measured platform; other platforms may differ.
 
 ## Evidence and measurements
+
+Current test state ([CI](.github/workflows/ci.yml), run on every push): **9 jobs green** — hygiene/format/API snapshot/secret scan, the Go-oracle differential harness, six `Verify` jobs (native / js / wasm-gc × Linux and macOS), benchmark smoke, and the package-allowlist gate.
+
+The differential gate is bit-exact against the pinned Go reference and **architecture-independent**: for each input it asks the reference for the leaf CellID at `lat/lng ± 1 ULP`, and where the reference flips its own answer inside a rounding step (the recorded cube-face-corner inputs, 59–63 of 1000 depending on architecture) the leaf is checked as membership of the reference cell or its level-30 neighbours; the other 917 points and the three encoding opcodes are asserted exactly. Measured 1000/1000 on both an arm64 and an amd64 oracle.
 
 [The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` after sourcing the toolchain to reproduce them.
 

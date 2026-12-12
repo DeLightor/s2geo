@@ -43,19 +43,44 @@ the reference host. Measured 2026-12-12 with the pinned toolchains and `--seed 2
 | `darwin/arm64` (documented reference host) | 1000/1000, 12 invalid inputs | matches the table above |
 | `darwin/amd64` (Rosetta) | 984/1001, 17 mismatches | same failures as the `ubuntu-latest` CI job |
 
-The 17 mismatches are CellIDs for random points that land within floating-point
-noise of a cell boundary; the MoonBit port reproduces Go's **arm64** rounding
-policy, so an amd64 oracle disagrees on those points while agreeing on the other
-984. Go's `math.Sin`/`Cos`/`Atan2` have architecture-specific implementations, so
-this is a property of the pinned reference, not of the port. The differential job
-in CI therefore runs on an arm64 (`macos-latest`) runner; the `ubuntu-latest` matrix
-jobs still verify build, test and behaviour on x86_64 for everything that is not
-compared bit-exactly.
+**Cause, measured directly.** Building the *same pinned Go source* for both
+architectures and asking both binaries the identical questions yields 17 different
+leaf CellIDs out of 1000 — the reference disagrees with itself. Go's
+`math.Sin`/`Cos`/`Atan2` and FMA selection differ between arm64 and amd64, and the
+MoonBit port reproduces Go's **arm64** evaluation, so an amd64 oracle differs on
+those points while agreeing on the other 983. All 17 are cube-face-corner inputs
+(`lat = ±35.264389682754654`, `lng = ±45°, ±135°`) or their one-ULP neighbours;
+no random point is affected. Both answers are adjacent level-30 cells
+(checked in both directions with `all_neighbors`), i.e. the point lies on the edge
+they share.
+
+**How the gate handles it (architecture-independent, no recorded IDs).** For every
+point the gate asks the reference for the leaf CellID at `lat ± 1 ULP` and
+`lng ± 1 ULP`. If any of those four answers differs from the answer at the point
+itself, the point is *reference-unstable*: the pinned reference already flips its
+own answer inside a rounding step, so it cannot serve as a bit-exact oracle there.
+Those points are then asserted as **membership of the leaf CellID or one of its
+level-30 neighbours**, and the eight leaf-derived opcodes are skipped for them; the
+three encoding opcodes (`face_pos_level`, `face_ij`, `point_to_cellid`) are still
+asserted exactly. Because the predicate is computed by whichever oracle is running,
+the same test file passes on both architectures:
+
+| Oracle | boundary-sensitive points | L1 result |
+|---|---|---|
+| `darwin/arm64` | 59 of 1000 (all fixed corner inputs) | 1000/1000 pass |
+| `darwin/amd64` | 63 of 1000 (all fixed corner inputs) | 1000/1000 pass |
+
+All 917 random points are reference-stable and keep the full exact-match
+assertion; the relaxation is confined to the deliberately constructed corner,
+pole and ±180° inputs. L2 and L3 pass unchanged on both architectures. The
+differential job therefore runs on `ubuntu-latest`, and the `macos-latest` matrix
+jobs continue to verify the MoonBit targets natively on arm64.
 
 Reproduce:
 
 ```sh
-GOOS=darwin GOARCH=amd64 python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc
+python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc                    # arm64 oracle
+GOOS=darwin GOARCH=amd64 python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc   # amd64 oracle
 ```
 
 

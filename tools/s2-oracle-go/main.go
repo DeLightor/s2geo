@@ -90,6 +90,8 @@ type Response struct {
 	ContainsLatLng        bool        `json:"contains_latlng"`
 	RectBoundsHex         []string    `json:"rect_bounds_hex"`
 	CapBoundsHex          []string    `json:"cap_bounds_hex"`
+	CentroidSumsHex       []string    `json:"centroid_sums_hex,omitempty"`
+	CentroidAbsSumsHex    []string    `json:"centroid_abs_sums_hex,omitempty"`
 	UnionBoundsHex        []string    `json:"union_bounds_hex"`
 	IntersectionBoundsHex []string    `json:"intersection_bounds_hex"`
 }
@@ -141,6 +143,22 @@ func rectHex(rect s2.Rect) []string {
 func capHex(cap s2.Cap) []string {
 	center := cap.Center()
 	return []string{f64Hex(center.X), f64Hex(center.Y), f64Hex(center.Z), f64Hex(cap.Height())}
+}
+
+// centroidTerms describes the normalized union using the same weighted centers
+// as CapBound. Hex sums let callers handle zero denominators without JSON Inf.
+func centroidTerms(ids s2.CellUnion) ([]string, []string) {
+	var sums, absSums [3]float64
+	for _, id := range ids {
+		p := id.Point()
+		area := s2.AvgAreaMetric.Value(id.Level())
+		for axis, v := range [3]float64{p.X, p.Y, p.Z} {
+			term := v * area
+			sums[axis] += term
+			absSums[axis] += math.Abs(term)
+		}
+	}
+	return []string{f64Hex(sums[0]), f64Hex(sums[1]), f64Hex(sums[2])}, []string{f64Hex(absSums[0]), f64Hex(absSums[1]), f64Hex(absSums[2])}
 }
 
 func handleRequest(req Request) Response {
@@ -289,7 +307,8 @@ func handleRequest(req Request) Response {
 		}
 		first.Normalize()
 		second.Normalize()
-		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: len(first) == 0, ContainsCell: first.ContainsCellID(probe), IntersectsCell: first.IntersectsCellID(probe), Contains: first.Contains(second), Intersects: first.Intersects(second), CellIDsHex: unionHex(first), UnionIDsHex: unionHex(s2.CellUnionFromUnion(first, second)), IntersectionIDsHex: unionHex(s2.CellUnionFromIntersection(first, second)), DifferenceIDsHex: unionHex(s2.CellUnionFromDifference(first, second)), ExactAreaHex: f64Hex(first.ExactArea()), ApproxAreaHex: f64Hex(first.ApproxArea()), AverageAreaHex: f64Hex(first.AverageArea()), RectBoundsHex: rectHex(first.RectBound()), CapBoundsHex: capHex(first.CapBound())}
+		sums, absSums := centroidTerms(first)
+		return Response{CentroidSumsHex: sums, CentroidAbsSumsHex: absSums, ID: req.ID, Op: req.Op, OK: true, IsEmpty: len(first) == 0, ContainsCell: first.ContainsCellID(probe), IntersectsCell: first.IntersectsCellID(probe), Contains: first.Contains(second), Intersects: first.Intersects(second), CellIDsHex: unionHex(first), UnionIDsHex: unionHex(s2.CellUnionFromUnion(first, second)), IntersectionIDsHex: unionHex(s2.CellUnionFromIntersection(first, second)), DifferenceIDsHex: unionHex(s2.CellUnionFromDifference(first, second)), ExactAreaHex: f64Hex(first.ExactArea()), ApproxAreaHex: f64Hex(first.ApproxArea()), AverageAreaHex: f64Hex(first.AverageArea()), RectBoundsHex: rectHex(first.RectBound()), CapBoundsHex: capHex(first.CapBound())}
 	case "cap_geometry":
 		values := make([]float64, 8)
 		for index, field := range []string{req.XF64Hex, req.YF64Hex, req.ZF64Hex, req.OtherXF64Hex, req.OtherYF64Hex, req.OtherZF64Hex, req.HeightF64Hex, req.OtherHeightF64Hex} {

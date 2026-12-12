@@ -144,8 +144,16 @@ test "union cap bound uses a stable weighted centroid" {
     @s2geo.CellId::from_raw(0x94b2db80c6b00000UL).unwrap(),
     @s2geo.CellId::from_raw(0xb400000000000000UL).unwrap(),
   ])
-  let expected = 0xbfef82f29dd0727fUL.reinterpret_as_double()
-  assert_true(
-    (union.cap_bound().center().x() - expected).abs() <= 0.00000000000001,
-  )
+  // The x sum has condition number about 2.4e4; upstream S2 describes
+  // this weighted centroid as an approximate, not minimum-area, cap axis.
+  let expected = -0.9847348291690361266
+  let cap = union.cap_bound()
+  let rect = union.rect_bound()
+  assert_true((cap.center().x() - expected).abs() <= 0.000000000001)
+  for id in union.cell_ids() {
+    let cell = @s2geo.Cell::from_cell_id(id)
+    assert_true(cap.contains_cell(cell))
+    assert_true(cap.height() >= cell.cap_bound().height())
+    assert_true(rect.contains_cell(cell))
+  }
 }

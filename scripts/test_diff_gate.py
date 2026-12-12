@@ -41,6 +41,14 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             diff_gate.require_l2_coverage({"cell_geometry"})
 
+    def test_union_axis_tolerances_follow_condition_number(self):
+        self.assertEqual(diff_l2.axis_tolerance(1.0), 1e-14)
+        self.assertAlmostEqual(diff_l2.axis_tolerance(24000.0), 32 * 2**-53 * 24000.0)
+        self.assertEqual(diff_l2.axis_tolerance(float("inf")), 1e-9)
+        for value in (-1.0, float("nan")):
+            with self.assertRaises(ValueError):
+                diff_l2.axis_tolerance(value)
+
     def test_l2_invalid_responses_must_match_each_expected_error(self):
         diff_l2.verify_invalid_responses([{"ok": False, "error": "invalid_point"}], ["invalid_point"])
         for rows in ([], [{"ok": True, "error": "invalid_point"}], [{"ok": False, "error": "wrong"}]):

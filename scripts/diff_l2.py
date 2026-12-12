@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import random
 import subprocess
+import struct
 import tempfile
 import tomllib
 
@@ -20,7 +21,33 @@ def verify_invalid_responses(rows, expected_errors):
             raise RuntimeError(f'incorrect L2 invalid response: {row}')
 
 
-def emit_bounds(expression, result):
+def axis_tolerance(condition):
+    if math.isnan(condition) or condition < 0:
+        raise ValueError("invalid condition number")
+    return min(1e-9, max(1e-14, 32 * 2**-53 * condition))
+
+
+def union_axis_tolerances(result):
+    sums, absolute = result['centroid_sums_hex'], result['centroid_abs_sums_hex']
+    if len(sums) != 3 or len(absolute) != 3:
+        raise RuntimeError('incorrect oracle centroid dimensions')
+    def decode(value):
+        gate.hx(value)
+        result = struct.unpack('>d', bytes.fromhex(value))[0]
+        if not math.isfinite(result):
+            raise RuntimeError('non-finite oracle centroid sum')
+        return result
+    tolerances = []
+    for summed, magnitude in zip(sums, absolute):
+        summed, magnitude = decode(summed), decode(magnitude)
+        if magnitude < 0:
+            raise RuntimeError('negative centroid absolute sum')
+        condition = magnitude / abs(summed) if summed else (math.inf if magnitude else 1.0)
+        tolerances.append(axis_tolerance(condition))
+    return tolerances
+
+
+def emit_bounds(expression, result, axis_tolerances=None):
     rect = result['rect_bounds_hex']
     cap = result['cap_bounds_hex']
     if len(rect) != 4 or len(cap) != 4:
@@ -28,8 +55,9 @@ def emit_bounds(expression, result):
     lines = []
     for accessor, value in zip(('lat_interval().lo()', 'lat_interval().hi()', 'lng_interval().lo()', 'lng_interval().hi()'), rect):
         lines.append(f'  assert_true(({expression}.rect_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
-    for accessor, value in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), cap):
-        lines.append(f'  assert_true(({expression}.cap_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    tolerances = (axis_tolerances or [1e-14] * 3) + [1e-14]
+    for accessor, value, tolerance in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), cap, tolerances):
+        lines.append(f'  assert_true(({expression}.cap_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= {gate.hx(gate.fhex(tolerance))}.reinterpret_as_double())')
     return lines
 
 
@@ -100,7 +128,13 @@ def emit_union(index, request, result):
         value = result[method+'_hex']
         lines.append(f'  let {method} = 0x{value}UL.reinterpret_as_double()')
         lines.append(f'  assert_true((first.{method}() - {method}).abs() <= {method} * 0.0000035)')
-    lines.extend(emit_bounds('first', result))
+    lines.extend(emit_bounds('first', result, union_axis_tolerances(result)))
+    lines.append('  for id in first.cell_ids() {')
+    lines.append('    let constituent = @s2geo.Cell::from_cell_id(id)')
+    lines.append('    assert_true(first.cap_bound().contains_cell(constituent))')
+    lines.append('    assert_true(first.cap_bound().height() >= constituent.cap_bound().height())')
+    lines.append('    assert_true(first.rect_bound().contains_cell(constituent))')
+    lines.append('  }')
     lines.append('}')
     return '\n'.join(lines)
 

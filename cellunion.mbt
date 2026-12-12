@@ -285,6 +285,9 @@ pub fn NormalizedCellUnion::rect_bound(
 }
 
 ///|
+// The area-weighted centroid is an approximate axis, not a minimum-area
+// cap. Cancellation can make its direction sensitive to floating-point rounding;
+// the resulting bound must still contain every constituent cell.
 pub fn NormalizedCellUnion::cap_bound(self : NormalizedCellUnion) -> Cap {
   if self.is_empty() {
     return Cap::empty()

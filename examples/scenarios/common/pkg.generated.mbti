@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delightor/s2geo/examples/scenarios/common"
+
+import {
+  "delightor/s2geo",
+}
+
+// Values
+pub fn candidates(Array[Sample], Array[@s2geo.CellId]) -> Array[Sample]
+
+pub fn hex(@s2geo.CellId) -> String
+
+pub fn point(Int32, Double, Double) -> Sample
+
+pub fn synthetic(Int32, UInt32) -> Array[Sample]
+
+pub fn valid_cover(Array[@s2geo.CellId], Int32, Int32) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct Sample {
+  index : Int32
+  ll : @s2geo.LatLng
+  id : @s2geo.CellId
+}
+
+// Type aliases
+
+// Traits

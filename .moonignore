@@ -10,6 +10,7 @@ testdata/
 examples/
 benchmarks/results/
 docs/raw/
+docs/superpowers/
 toolchain.lock
 .env
 .env.*

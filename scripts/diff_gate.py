@@ -150,7 +150,8 @@ def main():
             for a in (math.nextafter(lat, -math.inf), lat, math.nextafter(lat, math.inf)):
                 for b in (math.nextafter(lng, -math.inf), lng, math.nextafter(lng, math.inf)):
                     points.append((a, b))
-    points += [(0.0, math.nextafter(180.0, 0.0)), (0.0, math.nextafter(-180.0, 0.0))]
+    points += [(0.0, math.nextafter(180.0, 0.0)), (0.0, math.nextafter(-180.0, 0.0)),
+               (math.nextafter(90.0, 0.0), 0.0), (math.nextafter(-90.0, 0.0), 0.0)]
     points += [(rng.uniform(-89.999, 89.999), rng.uniform(-179.999, 179.999))
                for _ in range(1000 - len(points))]
     levels = [0, 30, 1, 29, 0, 30, 15] + [rng.randrange(31) for _ in points[7:]]
@@ -178,10 +179,17 @@ def main():
         fps = exchange(binary, fp_req)
         for row, req in zip(fps,fp_req): row.update(face_input=req["face"],pos_input=req["pos_hex"],level_input=req["level"])
         ij_req = [{"id":str(i), "op":"face_ij", "face":i%6, "i":rng.randrange(1<<30), "j":rng.randrange(1<<30)} for i in range(len(points))]
-        for i in range(24): ij_req[i].update(i=(0 if i%2==0 else (1<<30)-1), j=(0 if i%4<2 else (1<<30)-1))
+        for i in range(24):
+            ij_req[i].update(face=i//4, i=(0 if i%2==0 else (1<<30)-1),
+                             j=(0 if i%4<2 else (1<<30)-1))
         ijs = exchange(binary, ij_req)
         pt_req = [{"id":str(i), "op":"point_to_cellid", "x_f64_hex":fhex(rng.uniform(-1,1)),
                    "y_f64_hex":fhex(rng.uniform(-1,1)), "z_f64_hex":fhex(rng.uniform(-1,1))} for i in range(len(points))]
+        point_boundaries = [(x,y,z) for x in (-1.0,1.0) for y in (-1.0,1.0) for z in (-1.0,1.0)]
+        point_boundaries += [(1.0,0.0,0.0),(-1.0,0.0,0.0),(0.0,1.0,0.0),
+                             (0.0,-1.0,0.0),(0.0,0.0,1.0),(0.0,0.0,-1.0)]
+        for i, (x,y,z) in enumerate(point_boundaries):
+            pt_req[i].update(x_f64_hex=fhex(x), y_f64_hex=fhex(y), z_f64_hex=fhex(z))
         pts = exchange(binary, pt_req)
         invalid = [
           ({"op":"cell_info", "cell_id_hex":"0000000000000000"}, "invalid_cell_id_hex", '@s2geo.CellId::from_raw(0UL) is Err(@s2geo.S2Error::InvalidCellId)'),

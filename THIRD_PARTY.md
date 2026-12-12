@@ -22,3 +22,15 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 ## Trademark Notice (Apache-2.0 Section 6)
 
 This repository is an independent community MoonBit library derived from the open-source S2 geometry project; it is not an official Google product.
+
+## Go standard library trigonometry
+
+The bounded trigonometry in go_trig.mbt and software fused multiply-add in
+go_fma.mbt are adapted from math/sin.go and math/fma.go in Go 1.27.5,
+Copyright 2011 and 2019 The Go Authors, under BSD-3-Clause. The complete
+license is included in LICENSE-GO. The trigonometric approximation and
+coefficients derive from the Cephes Math Library, Copyright 1984, 1987, 1989,
+1992, 2000 Stephen L. Moshier; its readme permits free use without support or
+guarantee. These routines are restricted to the checked latitude/longitude
+range and rewritten for MoonBit, with explicit software fusion to match the
+locked local Go arm64 reference's evaluation order across backends.

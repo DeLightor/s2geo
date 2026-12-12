@@ -54,3 +54,12 @@ test "nonfinite inputs are rejected before projection" {
   assert_true(@s2geo.LatLng::from_degrees(nan, 0.0) is Err(_))
   assert_true(@s2geo.LatLng::from_degrees(0.0, inf) is Err(_))
 }
+
+///|
+test "face corner regression retains Go leaf across backends" {
+  let ll = match @s2geo.LatLng::from_degrees(35.264389682754654, 45.0) {
+    Ok(value) => value
+    Err(_) => abort("valid face corner rejected")
+  }
+  assert_eq(@s2geo.CellId::from_lat_lng(ll).raw(), 0x4000000000000001UL)
+}

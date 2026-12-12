@@ -114,3 +114,29 @@ func TestCellOperations(t *testing.T) {
 		}
 	}
 }
+
+func TestConversionsAndTraversal(t *testing.T) {
+	cases := []struct {
+		req  Request
+		want string
+	}{
+		{Request{Op: "face_pos_level", Face: 5, PosHex: "0000000000000000", Level: 1}, "a400000000000000"},
+		{Request{Op: "face_ij", Face: 0, I: 536870912, J: 536870912}, "1000000000000001"},
+		{Request{Op: "point_to_cellid", XF64Hex: "3ff0000000000000", YF64Hex: "0000000000000000", ZF64Hex: "0000000000000000"}, "1000000000000001"},
+		{Request{Op: "next", CellIDHex: "1000000000000000"}, "3000000000000000"},
+		{Request{Op: "prev", CellIDHex: "3000000000000000"}, "1000000000000000"},
+	}
+	for _, c := range cases {
+		got := handleRequest(c.req)
+		if !got.OK || got.CellIDHex != c.want {
+			t.Errorf("%s: %+v want %s", c.req.Op, got, c.want)
+		}
+	}
+}
+
+func TestCellInfoIncludesFloatCenters(t *testing.T) {
+	r := handleRequest(Request{Op: "cell_info", CellIDHex: "1000000000000000"})
+	if !r.OK || r.XF64Hex != "3ff0000000000000" || r.YF64Hex != "0000000000000000" || r.ZF64Hex != "0000000000000000" || r.LatF64Hex != "0000000000000000" || r.LngF64Hex != "0000000000000000" {
+		t.Fatalf("unexpected center: %+v", r)
+	}
+}

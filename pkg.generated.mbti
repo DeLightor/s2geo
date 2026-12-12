@@ -1,12 +1,46 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "delightor/s2geo"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub fn face_sentinel(Int32) -> UInt64
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub struct CellId {
+  bits : UInt64
+}
+pub fn CellId::children(Self) -> Result[Array[Self], S2Error]
+pub fn CellId::contains(Self, Self) -> Bool
+pub fn CellId::face(Self) -> Int32
+pub fn CellId::from_face(Int32) -> Result[Self, S2Error]
+pub fn CellId::from_face_pos_level(Int32, UInt64, Int32) -> Result[Self, S2Error]
+pub fn CellId::from_raw(UInt64) -> Result[Self, S2Error]
+pub fn CellId::from_token(String) -> Result[Self, S2Error]
+pub fn CellId::intersects(Self, Self) -> Bool
+pub fn CellId::level(Self) -> Int32
+pub fn CellId::next(Self) -> Result[Self, S2Error]
+pub fn CellId::parent(Self, Int32) -> Result[Self, S2Error]
+pub fn CellId::prev(Self) -> Result[Self, S2Error]
+pub fn CellId::range_max(Self) -> UInt64
+pub fn CellId::range_min(Self) -> UInt64
+pub fn CellId::raw(Self) -> UInt64
+pub fn CellId::to_token(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub enum S2Error {
+  InvalidCellId
+  InvalidFace
+  InvalidLevel
+  InvalidToken
+  InvalidPosition
+  LeafHasNoChildren
+}
 
 // Type aliases
 

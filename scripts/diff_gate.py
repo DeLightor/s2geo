@@ -21,6 +21,12 @@ ORACLE = ROOT / "tools" / "s2-oracle-go"
 EXPECTED_SHA = "060cd74ed0c3091d6976a8b79cdc9b7313294aa4"
 TARGETS = ("native", "js", "wasm-gc")
 GENERATED = ROOT / "s2_diff_generated_test.mbt"
+L2_REQUIRED_OPS = frozenset({"cell_geometry", "cell_union", "cap_geometry", "rect_geometry"})
+
+def require_l2_coverage(covered):
+    missing = L2_REQUIRED_OPS - set(covered)
+    if missing:
+        raise RuntimeError("L2 missing required opcode coverage: " + ",".join(sorted(missing)))
 
 def command(args, cwd):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
@@ -125,7 +131,7 @@ def emit_case(n, lat, lng, level, leaf, parent, info, neighbors, relation, previ
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tier", required=True, choices=["L1"])
+    parser.add_argument("--tier", required=True, choices=["L1", "L2"])
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--targets", required=True)
     args = parser.parse_args()
@@ -134,6 +140,10 @@ def main():
         raise RuntimeError("L1 requires native,js,wasm-gc exactly once")
     if GENERATED.exists():
         raise RuntimeError(f"refusing to overwrite {GENERATED.name}")
+    if args.tier == "L2":
+        from diff_l2 import run_l2
+        run_l2(args.seed, targets)
+        return
     print(command([sys.executable, "-B", str(ROOT / "scripts/test_diff_gate.py")], ROOT), end="", flush=True)
     module = json.loads(command(["go", "mod", "download", "-json", "github.com/golang/geo"], ORACLE))
     metadata = json.loads(Path(module["Info"]).read_text())
@@ -237,5 +247,5 @@ if __name__ == "__main__":
     try:
         main()
     except (RuntimeError, OSError, ValueError, KeyError) as error:
-        print(f"L1 FAILED: {error}", file=sys.stderr)
+        print(f"Differential gate FAILED: {error}", file=sys.stderr)
         sys.exit(1)

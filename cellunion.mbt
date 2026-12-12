@@ -52,6 +52,13 @@ pub fn NormalizedCellUnion::from_cell_ids(
 }
 
 ///|
+pub fn NormalizedCellUnion::normalize(
+  ids : Array[CellId],
+) -> NormalizedCellUnion {
+  NormalizedCellUnion::from_cell_ids(ids)
+}
+
+///|
 pub fn NormalizedCellUnion::cell_ids(
   self : NormalizedCellUnion,
 ) -> Array[CellId] {
@@ -208,7 +215,7 @@ pub fn NormalizedCellUnion::difference(
 }
 
 ///|
-/// Expands into a non-normalized list, limited to one million output cells.
+/// Expands into a non-normalized list, limited to 100,000 output cells.
 pub fn NormalizedCellUnion::denormalize(
   self : NormalizedCellUnion,
   min_level : Int32,
@@ -227,7 +234,7 @@ pub fn NormalizedCellUnion::denormalize(
         target = 30
       }
     }
-    let remaining = 1000000 - output.length()
+    let remaining = 100000 - output.length()
     match id.descendants(target, remaining) {
       Err(error) => return Err(error)
       Ok(descendants) =>
@@ -237,4 +244,83 @@ pub fn NormalizedCellUnion::denormalize(
     }
   }
   Ok(output)
+}
+
+///|
+pub fn NormalizedCellUnion::exact_area(self : NormalizedCellUnion) -> Double {
+  let mut total = 0.0
+  for id in self.ids {
+    total = total + Cell::from_cell_id(id).exact_area()
+  }
+  total
+}
+
+///|
+pub fn NormalizedCellUnion::approx_area(self : NormalizedCellUnion) -> Double {
+  let mut total = 0.0
+  for id in self.ids {
+    total = total + Cell::from_cell_id(id).approx_area()
+  }
+  total
+}
+
+///|
+pub fn NormalizedCellUnion::average_area(self : NormalizedCellUnion) -> Double {
+  let mut total = 0.0
+  for id in self.ids {
+    total = total + Cell::from_cell_id(id).average_area()
+  }
+  total
+}
+
+///|
+pub fn NormalizedCellUnion::rect_bound(
+  self : NormalizedCellUnion,
+) -> LatLngRect {
+  let mut bound = LatLngRect::empty()
+  for id in self.ids {
+    bound = bound.union(Cell::from_cell_id(id).rect_bound())
+  }
+  bound
+}
+
+///|
+pub fn NormalizedCellUnion::cap_bound(self : NormalizedCellUnion) -> Cap {
+  if self.is_empty() {
+    return Cap::empty()
+  }
+  let mut centroid : Point3 = { x: 0.0, y: 0.0, z: 0.0, }
+  for id in self.ids {
+    let cell = Cell::from_cell_id(id)
+    let point = cell.center()
+    let area = cell.average_area()
+    centroid = {
+      x: centroid.x + point.x * area,
+      y: centroid.y + point.y * area,
+      z: centroid.z + point.z * area,
+    }
+  }
+  let center = if centroid.x == 0.0 && centroid.y == 0.0 && centroid.z == 0.0 {
+    { x: 1.0, y: 0.0, z: 0.0, }
+  } else {
+    cell_normalize(centroid)
+  }
+  let mut chord = 0.0
+  let epsilon = 0.0000000000000002220446049250313
+  for id in self.ids {
+    let cap = Cell::from_cell_id(id).cap_bound()
+    let distance = cap_chord_add(
+      cap_chord_distance(center, cap.center_point),
+      cap.chord,
+    )
+    let expanded = if distance + epsilon * distance > 4.0 {
+      4.0
+    } else {
+      distance + epsilon * distance
+    }
+    if expanded > chord {
+      chord = expanded
+    }
+  }
+  { center_point: center, chord, }
 }

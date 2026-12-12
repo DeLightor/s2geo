@@ -86,6 +86,7 @@ test "denormalization preserves levels and enforces resource bounds" {
   assert_true(root.denormalize(1, 0) is Err(_))
   assert_true(root.denormalize(1, 4) is Err(_))
   assert_true(root.denormalize(30, 1) is Err(_))
+  assert_true(root.denormalize(9, 1) is Err(@s2geo.S2Error::ResourceLimit))
 }
 
 ///|
@@ -102,5 +103,49 @@ test "cell union contains point by its leaf cell" {
   assert_true(region.contains_point(point))
   assert_false(
     @s2geo.NormalizedCellUnion::from_cell_ids([]).contains_point(point),
+  )
+}
+
+///|
+test "union areas sum the constituent cells" {
+  let face0 = @s2geo.CellId::from_face(0).unwrap()
+  let face1 = @s2geo.CellId::from_face(1).unwrap()
+  let union = @s2geo.NormalizedCellUnion::from_cell_ids([face0, face1])
+  assert_true(
+    (union.exact_area() - 4.1887902047863905).abs() < 0.00000000000001,
+  )
+  assert_eq(
+    union.approx_area(),
+    @s2geo.Cell::from_cell_id(face0).approx_area() * 2.0,
+  )
+  assert_eq(
+    union.average_area(),
+    @s2geo.Cell::from_cell_id(face0).average_area() * 2.0,
+  )
+}
+
+///|
+test "union bounds cover constituent cells" {
+  let face = @s2geo.CellId::from_face(0).unwrap()
+  let union = @s2geo.NormalizedCellUnion::normalize([face])
+  let cell = @s2geo.Cell::from_cell_id(face)
+  assert_true(union.rect_bound().contains_cell(cell))
+  assert_true(union.cap_bound().contains_cell(cell))
+  let empty = @s2geo.NormalizedCellUnion::from_cell_ids([])
+  assert_true(empty.rect_bound().is_empty())
+  assert_true(empty.cap_bound().is_empty())
+}
+
+///|
+test "union cap bound uses a stable weighted centroid" {
+  let union = @s2geo.NormalizedCellUnion::from_cell_ids([
+    @s2geo.CellId::from_raw(0x5400000000000000UL).unwrap(),
+    @s2geo.CellId::from_raw(0x6fa31c0000000000UL).unwrap(),
+    @s2geo.CellId::from_raw(0x94b2db80c6b00000UL).unwrap(),
+    @s2geo.CellId::from_raw(0xb400000000000000UL).unwrap(),
+  ])
+  let expected = 0xbfef82f29dd0727fUL.reinterpret_as_double()
+  assert_true(
+    (union.cap_bound().center().x() - expected).abs() <= 0.00000000000001,
   )
 }

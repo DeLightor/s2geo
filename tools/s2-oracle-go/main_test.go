@@ -140,3 +140,45 @@ func TestCellInfoIncludesFloatCenters(t *testing.T) {
 		t.Fatalf("unexpected center: %+v", r)
 	}
 }
+
+func TestCellGeometry(t *testing.T) {
+	r := handleRequest(Request{Op: "cell_geometry", CellIDHex: "1000000000000000", XF64Hex: "3ff0000000000000", YF64Hex: "0000000000000000", ZF64Hex: "0000000000000000", OtherIDHex: "3000000000000000"})
+	if !r.OK || len(r.VerticesHex) != 4 || !r.ContainsPoint || r.Contains || r.Intersects || r.ExactAreaHex == "" || r.ApproxAreaHex == "" || r.AverageAreaHex == "" {
+		t.Fatalf("unexpected geometry: %+v", r)
+	}
+	bad := handleRequest(Request{Op: "cell_geometry", CellIDHex: "0000000000000000"})
+	if bad.OK || bad.Error != "invalid_cell_id_hex" {
+		t.Fatalf("invalid ID accepted: %+v", bad)
+	}
+}
+
+func TestM2CellAndUnionBounds(t *testing.T) {
+	cell := handleRequest(Request{Op: "cell_geometry", CellIDHex: "1000000000000000", OtherIDHex: "1000000000000000", XF64Hex: f64Hex(1), YF64Hex: f64Hex(0), ZF64Hex: f64Hex(0)})
+	union := handleRequest(Request{Op: "cell_union", CellIDsHex: []string{"1000000000000000"}, CellIDHex: "1000000000000000"})
+	for _, result := range []Response{cell, union} {
+		if !result.OK || len(result.RectBoundsHex) != 4 || len(result.CapBoundsHex) != 4 || result.AverageAreaHex == "" {
+			t.Fatalf("missing bounds or average area: %+v", result)
+		}
+	}
+}
+
+func TestCapGeometry(t *testing.T) {
+	r := handleRequest(Request{Op: "cap_geometry", CellIDHex: "1000000000000000", XF64Hex: "3ff0000000000000", YF64Hex: "0000000000000000", ZF64Hex: "0000000000000000", OtherXF64Hex: "bff0000000000000", OtherYF64Hex: "0000000000000000", OtherZF64Hex: "0000000000000000", HeightF64Hex: "3ff0000000000000", OtherHeightF64Hex: "0000000000000000"})
+	if !r.OK || r.ContainsPoint || r.Contains || r.Intersects || !r.ContainsCell || !r.IntersectsCell || r.HeightF64Hex == "" || r.RadiusF64Hex == "" || r.AreaF64Hex == "" {
+		t.Fatalf("unexpected cap: %+v", r)
+	}
+}
+
+func TestCellUnionGeometry(t *testing.T) {
+	r := handleRequest(Request{Op: "cell_union", CellIDsHex: []string{"1c00000000000000", "0400000000000000", "0c00000000000000", "1400000000000000", "0400000000000000"}, OtherIDsHex: []string{"0c00000000000000"}, CellIDHex: "1000000000000000"})
+	if !r.OK || len(r.CellIDsHex) != 1 || r.CellIDsHex[0] != "1000000000000000" || !r.ContainsCell || !r.IntersectsCell || len(r.DifferenceIDsHex) != 3 || !r.Contains || !r.Intersects {
+		t.Fatalf("unexpected union: %+v", r)
+	}
+}
+
+func TestRectGeometry(t *testing.T) {
+	r := handleRequest(Request{Op: "rect_geometry", LatF64Hex: f64Hex(0), LngF64Hex: f64Hex(170), LatSizeF64Hex: f64Hex(20), LngSizeF64Hex: f64Hex(60), OtherLatF64Hex: f64Hex(0), OtherLngF64Hex: f64Hex(-179), OtherLatSizeF64Hex: f64Hex(0), OtherLngSizeF64Hex: f64Hex(0), XF64Hex: f64Hex(-1), YF64Hex: f64Hex(0), ZF64Hex: f64Hex(0), CellIDHex: "7000000000000000"})
+	if !r.OK || !r.Contains || !r.Intersects || !r.ContainsPoint || len(r.RectBoundsHex) != 4 || len(r.UnionBoundsHex) != 4 || len(r.IntersectionBoundsHex) != 4 {
+		t.Fatalf("unexpected rectangle: %+v", r)
+	}
+}

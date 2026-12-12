@@ -20,6 +20,56 @@ pub fn Angle::from_radians(Double) -> Result[Self, S2Error]
 pub fn Angle::radians(Self) -> Double
 
 #derive(Eq, @debug.Debug)
+pub struct Cap {
+  // private fields
+}
+pub fn Cap::add_point(Self, Point3) -> Result[Self, S2Error]
+pub fn Cap::area(Self) -> Double
+pub fn Cap::cap_bound(Self) -> Self
+pub fn Cap::center(Self) -> Point3
+pub fn Cap::contains_cap(Self, Self) -> Bool
+pub fn Cap::contains_cell(Self, Cell) -> Bool
+pub fn Cap::contains_point(Self, Point3) -> Bool
+pub fn Cap::empty() -> Self
+pub fn Cap::from_center_angle(Point3, Angle) -> Result[Self, S2Error]
+pub fn Cap::from_center_area(Point3, Double) -> Result[Self, S2Error]
+pub fn Cap::from_center_height(Point3, Double) -> Result[Self, S2Error]
+pub fn Cap::from_point(Point3) -> Result[Self, S2Error]
+pub fn Cap::full() -> Self
+pub fn Cap::height(Self) -> Double
+pub fn Cap::intersects_cap(Self, Self) -> Bool
+pub fn Cap::is_empty(Self) -> Bool
+pub fn Cap::is_full(Self) -> Bool
+pub fn Cap::is_valid(Self) -> Bool
+pub fn Cap::may_intersect_cell(Self, Cell) -> Bool
+pub fn Cap::radius(Self) -> Double
+pub fn Cap::rect_bound(Self) -> LatLngRect
+pub fn Cap::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct Cell {
+  // private fields
+}
+pub fn Cell::approx_area(Self) -> Double
+pub fn Cell::average_area(Self) -> Double
+pub fn Cell::cap_bound(Self) -> Cap
+pub fn Cell::center(Self) -> Point3
+pub fn Cell::contains_cell(Self, Self) -> Bool
+pub fn Cell::contains_point(Self, Point3) -> Bool
+pub fn Cell::exact_area(Self) -> Double
+pub fn Cell::face(Self) -> Int32
+pub fn Cell::from_cell_id(CellId) -> Self
+pub fn Cell::id(Self) -> CellId
+pub fn Cell::is_leaf(Self) -> Bool
+pub fn Cell::level(Self) -> Int32
+pub fn Cell::may_intersect(Self, Self) -> Bool
+pub fn Cell::orientation(Self) -> Int32
+pub fn Cell::rect_bound(Self) -> LatLngRect
+pub fn Cell::vertex(Self, Int32) -> Result[Point3, S2Error]
+pub fn Cell::vertices(Self) -> Array[Point3]
+pub fn Cell::vertices_latlng(Self) -> Array[LatLng]
+
+#derive(Eq, @debug.Debug)
 pub struct CellId {
   bits : UInt64
 }
@@ -62,21 +112,54 @@ pub fn LatLng::lat_degrees(Self) -> Double
 pub fn LatLng::lng_degrees(Self) -> Double
 
 #derive(Eq, @debug.Debug)
+pub struct LatLngRect {
+  // private fields
+}
+pub fn LatLngRect::area(Self) -> Double
+pub fn LatLngRect::cap_bound(Self) -> Cap
+pub fn LatLngRect::center(Self) -> LatLng
+pub fn LatLngRect::contains_cell(Self, Cell) -> Bool
+pub fn LatLngRect::contains_latlng(Self, LatLng) -> Bool
+pub fn LatLngRect::contains_point(Self, Point3) -> Bool
+pub fn LatLngRect::contains_rect(Self, Self) -> Bool
+pub fn LatLngRect::empty() -> Self
+pub fn LatLngRect::from_center_size(LatLng, Angle, Angle) -> Self
+pub fn LatLngRect::from_latlng(LatLng) -> Self
+pub fn LatLngRect::full() -> Self
+pub fn LatLngRect::intersection(Self, Self) -> Self
+pub fn LatLngRect::intersects_rect(Self, Self) -> Bool
+pub fn LatLngRect::is_empty(Self) -> Bool
+pub fn LatLngRect::is_full(Self) -> Bool
+pub fn LatLngRect::is_point(Self) -> Bool
+pub fn LatLngRect::is_valid(Self) -> Bool
+pub fn LatLngRect::lat_interval(Self) -> R1Interval
+pub fn LatLngRect::lng_interval(Self) -> S1Interval
+pub fn LatLngRect::rect_bound(Self) -> Self
+pub fn LatLngRect::size(Self) -> LatLng
+pub fn LatLngRect::union(Self, Self) -> Self
+
+#derive(Eq, @debug.Debug)
 pub struct NormalizedCellUnion {
   // private fields
 }
+pub fn NormalizedCellUnion::approx_area(Self) -> Double
+pub fn NormalizedCellUnion::average_area(Self) -> Double
+pub fn NormalizedCellUnion::cap_bound(Self) -> Cap
 pub fn NormalizedCellUnion::cell_ids(Self) -> Array[CellId]
 pub fn NormalizedCellUnion::contains_cell_id(Self, CellId) -> Bool
 pub fn NormalizedCellUnion::contains_point(Self, Point3) -> Bool
 pub fn NormalizedCellUnion::contains_union(Self, Self) -> Bool
 pub fn NormalizedCellUnion::denormalize(Self, Int32, Int32) -> Result[Array[CellId], S2Error]
 pub fn NormalizedCellUnion::difference(Self, Self) -> Self
+pub fn NormalizedCellUnion::exact_area(Self) -> Double
 pub fn NormalizedCellUnion::from_cell_ids(Array[CellId]) -> Self
 pub fn NormalizedCellUnion::intersection(Self, Self) -> Self
 pub fn NormalizedCellUnion::intersects_cell_id(Self, CellId) -> Bool
 pub fn NormalizedCellUnion::intersects_union(Self, Self) -> Bool
 pub fn NormalizedCellUnion::is_empty(Self) -> Bool
 pub fn NormalizedCellUnion::len(Self) -> Int32
+pub fn NormalizedCellUnion::normalize(Array[CellId]) -> Self
+pub fn NormalizedCellUnion::rect_bound(Self) -> LatLngRect
 pub fn NormalizedCellUnion::union(Self, Self) -> Self
 
 #derive(Eq, @debug.Debug)
@@ -127,6 +210,8 @@ pub enum S2Error {
   InvalidToken
   InvalidPosition
   InvalidChild
+  InvalidVertex
+  InvalidPoint
   InvalidInterval
   InvalidIJ
   NonFinite

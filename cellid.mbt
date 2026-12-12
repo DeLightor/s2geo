@@ -13,6 +13,8 @@ pub enum S2Error {
   InvalidToken
   InvalidPosition
   InvalidChild
+  InvalidVertex
+  InvalidPoint
   InvalidInterval
   InvalidIJ
   NonFinite

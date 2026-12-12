@@ -15,47 +15,83 @@ import (
 
 // Request represents a JSONL v1 differential oracle query.
 type Request struct {
-	ID         string `json:"id,omitempty"`
-	Op         string `json:"op"`
-	LatF64Hex  string `json:"lat_f64_hex"`
-	LngF64Hex  string `json:"lng_f64_hex"`
-	Level      int    `json:"level"`
-	CellIDHex  string `json:"cell_id_hex"`
-	OtherIDHex string `json:"other_id_hex"`
-	Token      string `json:"token"`
-	Face       int    `json:"face"`
-	PosHex     string `json:"pos_hex"`
-	MaxOutput  int    `json:"max_output"`
-	I          int    `json:"i"`
-	J          int    `json:"j"`
-	XF64Hex    string `json:"x_f64_hex"`
-	YF64Hex    string `json:"y_f64_hex"`
-	ZF64Hex    string `json:"z_f64_hex"`
+	ID                 string   `json:"id,omitempty"`
+	Op                 string   `json:"op"`
+	LatF64Hex          string   `json:"lat_f64_hex"`
+	LngF64Hex          string   `json:"lng_f64_hex"`
+	Level              int      `json:"level"`
+	CellIDHex          string   `json:"cell_id_hex"`
+	OtherIDHex         string   `json:"other_id_hex"`
+	Token              string   `json:"token"`
+	Face               int      `json:"face"`
+	PosHex             string   `json:"pos_hex"`
+	MaxOutput          int      `json:"max_output"`
+	I                  int      `json:"i"`
+	J                  int      `json:"j"`
+	XF64Hex            string   `json:"x_f64_hex"`
+	YF64Hex            string   `json:"y_f64_hex"`
+	ZF64Hex            string   `json:"z_f64_hex"`
+	OtherXF64Hex       string   `json:"other_x_f64_hex"`
+	OtherYF64Hex       string   `json:"other_y_f64_hex"`
+	OtherZF64Hex       string   `json:"other_z_f64_hex"`
+	HeightF64Hex       string   `json:"height_f64_hex"`
+	OtherHeightF64Hex  string   `json:"other_height_f64_hex"`
+	CellIDsHex         []string `json:"cell_ids_hex"`
+	OtherIDsHex        []string `json:"other_ids_hex"`
+	LatSizeF64Hex      string   `json:"lat_size_f64_hex"`
+	LngSizeF64Hex      string   `json:"lng_size_f64_hex"`
+	OtherLatF64Hex     string   `json:"other_lat_f64_hex"`
+	OtherLngF64Hex     string   `json:"other_lng_f64_hex"`
+	OtherLatSizeF64Hex string   `json:"other_lat_size_f64_hex"`
+	OtherLngSizeF64Hex string   `json:"other_lng_size_f64_hex"`
 }
 
 // Response represents a JSONL v1 differential oracle result using lossless 16-char hex
 // for 64-bit CellIDs and IEEE-754 float64 bit patterns.
 type Response struct {
-	ID               string   `json:"id,omitempty"`
-	Op               string   `json:"op"`
-	OK               bool     `json:"ok"`
-	Error            string   `json:"error,omitempty"`
-	CellIDHex        string   `json:"cell_id_hex,omitempty"`
-	Token            string   `json:"token,omitempty"`
-	Face             int      `json:"face"`
-	Level            int      `json:"level"`
-	LatF64Hex        string   `json:"lat_f64_hex,omitempty"`
-	LngF64Hex        string   `json:"lng_f64_hex,omitempty"`
-	XF64Hex          string   `json:"x_f64_hex,omitempty"`
-	YF64Hex          string   `json:"y_f64_hex,omitempty"`
-	ZF64Hex          string   `json:"z_f64_hex,omitempty"`
-	RangeMinHex      string   `json:"range_min_hex,omitempty"`
-	RangeMaxHex      string   `json:"range_max_hex,omitempty"`
-	ChildrenHex      []string `json:"children_hex,omitempty"`
-	EdgeNeighborsHex []string `json:"edge_neighbors_hex,omitempty"`
-	NeighborsHex     []string `json:"neighbors_hex,omitempty"`
-	Contains         bool     `json:"contains"`
-	Intersects       bool     `json:"intersects"`
+	ID                    string      `json:"id,omitempty"`
+	Op                    string      `json:"op"`
+	OK                    bool        `json:"ok"`
+	Error                 string      `json:"error,omitempty"`
+	CellIDHex             string      `json:"cell_id_hex,omitempty"`
+	Token                 string      `json:"token,omitempty"`
+	Face                  int         `json:"face"`
+	Level                 int         `json:"level"`
+	LatF64Hex             string      `json:"lat_f64_hex,omitempty"`
+	LngF64Hex             string      `json:"lng_f64_hex,omitempty"`
+	XF64Hex               string      `json:"x_f64_hex,omitempty"`
+	YF64Hex               string      `json:"y_f64_hex,omitempty"`
+	ZF64Hex               string      `json:"z_f64_hex,omitempty"`
+	RangeMinHex           string      `json:"range_min_hex,omitempty"`
+	RangeMaxHex           string      `json:"range_max_hex,omitempty"`
+	ChildrenHex           []string    `json:"children_hex,omitempty"`
+	EdgeNeighborsHex      []string    `json:"edge_neighbors_hex,omitempty"`
+	NeighborsHex          []string    `json:"neighbors_hex,omitempty"`
+	Contains              bool        `json:"contains"`
+	Intersects            bool        `json:"intersects"`
+	ContainsPoint         bool        `json:"contains_point"`
+	VerticesHex           [][3]string `json:"vertices_hex,omitempty"`
+	ExactAreaHex          string      `json:"exact_area_hex,omitempty"`
+	ApproxAreaHex         string      `json:"approx_area_hex,omitempty"`
+	AverageAreaHex        string      `json:"average_area_hex,omitempty"`
+	HeightF64Hex          string      `json:"height_f64_hex,omitempty"`
+	RadiusF64Hex          string      `json:"radius_f64_hex,omitempty"`
+	AreaF64Hex            string      `json:"area_f64_hex,omitempty"`
+	IsEmpty               bool        `json:"is_empty"`
+	IsFull                bool        `json:"is_full"`
+	IsValid               bool        `json:"is_valid"`
+	ContainsCell          bool        `json:"contains_cell"`
+	IntersectsCell        bool        `json:"intersects_cell"`
+	CellIDsHex            []string    `json:"cell_ids_hex"`
+	UnionIDsHex           []string    `json:"union_ids_hex"`
+	IntersectionIDsHex    []string    `json:"intersection_ids_hex"`
+	DifferenceIDsHex      []string    `json:"difference_ids_hex"`
+	IsPoint               bool        `json:"is_point"`
+	ContainsLatLng        bool        `json:"contains_latlng"`
+	RectBoundsHex         []string    `json:"rect_bounds_hex"`
+	CapBoundsHex          []string    `json:"cap_bounds_hex"`
+	UnionBoundsHex        []string    `json:"union_bounds_hex"`
+	IntersectionBoundsHex []string    `json:"intersection_bounds_hex"`
 }
 
 func f64Hex(v float64) string {
@@ -89,6 +125,23 @@ func parseID(s string) (s2.CellID, bool) {
 }
 
 func cellHex(id s2.CellID) string { return fmt.Sprintf("%016x", uint64(id)) }
+
+func unionHex(ids s2.CellUnion) []string {
+	result := make([]string, 0, len(ids))
+	for _, id := range ids {
+		result = append(result, cellHex(id))
+	}
+	return result
+}
+
+func rectHex(rect s2.Rect) []string {
+	return []string{f64Hex(rect.Lat.Lo), f64Hex(rect.Lat.Hi), f64Hex(rect.Lng.Lo), f64Hex(rect.Lng.Hi)}
+}
+
+func capHex(cap s2.Cap) []string {
+	center := cap.Center()
+	return []string{f64Hex(center.X), f64Hex(center.Y), f64Hex(center.Z), f64Hex(cap.Height())}
+}
 
 func handleRequest(req Request) Response {
 	switch req.Op {
@@ -187,6 +240,112 @@ func handleRequest(req Request) Response {
 			return Response{ID: req.ID, Op: req.Op, Error: "invalid_token"}
 		}
 		return Response{ID: req.ID, Op: req.Op, OK: true, CellIDHex: cellHex(cid), Token: cid.ToToken(), Face: cid.Face(), Level: cid.Level()}
+	case "rect_geometry":
+		values := make([]float64, 11)
+		for index, field := range []string{req.LatF64Hex, req.LngF64Hex, req.LatSizeF64Hex, req.LngSizeF64Hex, req.OtherLatF64Hex, req.OtherLngF64Hex, req.OtherLatSizeF64Hex, req.OtherLngSizeF64Hex, req.XF64Hex, req.YF64Hex, req.ZF64Hex} {
+			value, ok := parseF64Hex(field)
+			if !ok {
+				return Response{ID: req.ID, Op: req.Op, Error: "invalid_f64_hex"}
+			}
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				return Response{ID: req.ID, Op: req.Op, Error: "non_finite_coordinate"}
+			}
+			values[index] = value
+		}
+		if math.Abs(values[0]) > 90 || math.Abs(values[1]) > 180 || math.Abs(values[4]) > 90 || math.Abs(values[5]) > 180 {
+			return Response{ID: req.ID, Op: req.Op, Error: "coordinate_out_of_range"}
+		}
+		point := s2.Point{Vector: r3.Vector{X: values[8], Y: values[9], Z: values[10]}}
+		if point.X == 0 && point.Y == 0 && point.Z == 0 {
+			return Response{ID: req.ID, Op: req.Op, Error: "zero_vector"}
+		}
+		cid, ok := parseID(req.CellIDHex)
+		if !ok || !cid.IsValid() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+		}
+		center := s2.LatLngFromDegrees(values[0], values[1])
+		otherCenter := s2.LatLngFromDegrees(values[4], values[5])
+		rect := s2.RectFromCenterSize(center, s2.LatLngFromDegrees(values[2], values[3]))
+		other := s2.RectFromCenterSize(otherCenter, s2.LatLngFromDegrees(values[6], values[7]))
+		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: rect.IsEmpty(), IsFull: rect.IsFull(), IsValid: rect.IsValid(), IsPoint: rect.IsPoint(), Contains: rect.Contains(other), Intersects: rect.Intersects(other), ContainsLatLng: rect.ContainsLatLng(otherCenter), ContainsPoint: rect.ContainsPoint(point), ContainsCell: rect.ContainsCell(s2.CellFromCellID(cid)), RectBoundsHex: rectHex(rect), UnionBoundsHex: rectHex(rect.Union(other)), IntersectionBoundsHex: rectHex(rect.Intersection(other)), AreaF64Hex: f64Hex(rect.Area())}
+	case "cell_union":
+		var first, second s2.CellUnion
+		for index, list := range [][]string{req.CellIDsHex, req.OtherIDsHex} {
+			for _, value := range list {
+				id, ok := parseID(value)
+				if !ok || !id.IsValid() {
+					return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+				}
+				if index == 0 {
+					first = append(first, id)
+				} else {
+					second = append(second, id)
+				}
+			}
+		}
+		probe, ok := parseID(req.CellIDHex)
+		if !ok || !probe.IsValid() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+		}
+		first.Normalize()
+		second.Normalize()
+		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: len(first) == 0, ContainsCell: first.ContainsCellID(probe), IntersectsCell: first.IntersectsCellID(probe), Contains: first.Contains(second), Intersects: first.Intersects(second), CellIDsHex: unionHex(first), UnionIDsHex: unionHex(s2.CellUnionFromUnion(first, second)), IntersectionIDsHex: unionHex(s2.CellUnionFromIntersection(first, second)), DifferenceIDsHex: unionHex(s2.CellUnionFromDifference(first, second)), ExactAreaHex: f64Hex(first.ExactArea()), ApproxAreaHex: f64Hex(first.ApproxArea()), AverageAreaHex: f64Hex(first.AverageArea()), RectBoundsHex: rectHex(first.RectBound()), CapBoundsHex: capHex(first.CapBound())}
+	case "cap_geometry":
+		values := make([]float64, 8)
+		for index, field := range []string{req.XF64Hex, req.YF64Hex, req.ZF64Hex, req.OtherXF64Hex, req.OtherYF64Hex, req.OtherZF64Hex, req.HeightF64Hex, req.OtherHeightF64Hex} {
+			value, ok := parseF64Hex(field)
+			if !ok {
+				return Response{ID: req.ID, Op: req.Op, Error: "invalid_f64_hex"}
+			}
+			if math.IsNaN(value) || math.IsInf(value, 0) {
+				return Response{ID: req.ID, Op: req.Op, Error: "non_finite_coordinate"}
+			}
+			values[index] = value
+		}
+		center := s2.Point{Vector: r3.Vector{X: values[0], Y: values[1], Z: values[2]}}
+		otherCenter := s2.Point{Vector: r3.Vector{X: values[3], Y: values[4], Z: values[5]}}
+		if !center.IsUnit() || !otherCenter.IsUnit() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_point"}
+		}
+		cid, ok := parseID(req.CellIDHex)
+		if !ok || !cid.IsValid() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+		}
+		cap := s2.CapFromCenterHeight(center, values[6])
+		other := s2.CapFromCenterHeight(otherCenter, values[7])
+		cell := s2.CellFromCellID(cid)
+		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: cap.IsEmpty(), IsFull: cap.IsFull(), IsValid: cap.IsValid(), HeightF64Hex: f64Hex(cap.Height()), RadiusF64Hex: f64Hex(cap.Radius().Radians()), AreaF64Hex: f64Hex(cap.Area()), ContainsPoint: cap.ContainsPoint(otherCenter), Contains: cap.Contains(other), Intersects: cap.Intersects(other), ContainsCell: cap.ContainsCell(cell), IntersectsCell: cap.IntersectsCell(cell)}
+	case "cell_geometry":
+		cid, ok := parseID(req.CellIDHex)
+		if !ok || !cid.IsValid() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+		}
+		other, ok := parseID(req.OtherIDHex)
+		if !ok || !other.IsValid() {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_cell_id_hex"}
+		}
+		x, okx := parseF64Hex(req.XF64Hex)
+		y, oky := parseF64Hex(req.YF64Hex)
+		z, okz := parseF64Hex(req.ZF64Hex)
+		if !okx || !oky || !okz {
+			return Response{ID: req.ID, Op: req.Op, Error: "invalid_f64_hex"}
+		}
+		if math.IsNaN(x) || math.IsNaN(y) || math.IsNaN(z) || math.IsInf(x, 0) || math.IsInf(y, 0) || math.IsInf(z, 0) {
+			return Response{ID: req.ID, Op: req.Op, Error: "non_finite_coordinate"}
+		}
+		if x == 0 && y == 0 && z == 0 {
+			return Response{ID: req.ID, Op: req.Op, Error: "zero_vector"}
+		}
+		cell := s2.CellFromCellID(cid)
+		point := s2.Point{Vector: r3.Vector{X: x, Y: y, Z: z}}
+		resp := Response{ID: req.ID, Op: req.Op, OK: true, CellIDHex: cellHex(cid), Face: cell.Face(), Level: cell.Level(), ContainsPoint: cell.ContainsPoint(point), Contains: cell.ContainsCell(s2.CellFromCellID(other)), Intersects: cell.IntersectsCell(s2.CellFromCellID(other)), ExactAreaHex: f64Hex(cell.ExactArea()), ApproxAreaHex: f64Hex(cell.ApproxArea()), AverageAreaHex: f64Hex(cell.AverageArea()), RectBoundsHex: rectHex(cell.RectBound()), CapBoundsHex: capHex(cell.CapBound())}
+		center := cell.Center()
+		resp.XF64Hex, resp.YF64Hex, resp.ZF64Hex = f64Hex(center.X), f64Hex(center.Y), f64Hex(center.Z)
+		for index := range 4 {
+			vertex := cell.Vertex(index)
+			resp.VerticesHex = append(resp.VerticesHex, [3]string{f64Hex(vertex.X), f64Hex(vertex.Y), f64Hex(vertex.Z)})
+		}
+		return resp
 	case "cell_info", "parent", "all_neighbors", "relation", "next", "prev":
 		cid, ok := parseID(req.CellIDHex)
 		if !ok || !cid.IsValid() {

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 import diff_gate
+import diff_l2
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +36,21 @@ class GateTests(unittest.TestCase):
                            text=True, capture_output=True)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("requires native,js,wasm-gc", p.stderr)
+
+    def test_l2_rejects_missing_required_opcode_coverage(self):
+        with self.assertRaises(RuntimeError):
+            diff_gate.require_l2_coverage({"cell_geometry"})
+
+    def test_l2_invalid_responses_must_match_each_expected_error(self):
+        diff_l2.verify_invalid_responses([{"ok": False, "error": "invalid_point"}], ["invalid_point"])
+        for rows in ([], [{"ok": True, "error": "invalid_point"}], [{"ok": False, "error": "wrong"}]):
+            with self.assertRaises(RuntimeError):
+                diff_l2.verify_invalid_responses(rows, ["invalid_point"])
+
+    def test_l2_bounds_require_complete_oracle_values(self):
+        for result in ({}, {"rect_bounds_hex": ["0"] * 4, "cap_bounds_hex": ["0"] * 3}):
+            with self.assertRaises((KeyError, RuntimeError)):
+                diff_l2.emit_bounds("cell", result)
 
     def test_wrong_id_and_boolean_really_fail_on_all_targets(self):
         fixture = ROOT / "s2_gate_selfcheck_test.mbt"

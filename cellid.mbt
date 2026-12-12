@@ -12,6 +12,11 @@ pub enum S2Error {
   InvalidLevel
   InvalidToken
   InvalidPosition
+  InvalidIJ
+  NonFinite
+  LatitudeOutOfRange
+  LongitudeOutOfRange
+  ZeroVector
   LeafHasNoChildren
 }
 

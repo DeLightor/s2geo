@@ -12,4 +12,4 @@ keywords = [ "s2", "geo", "geometry", "spatial", "spherical" ]
 
 preferred_target = "wasm-gc"
 
-description = "Pure MoonBit S2 spherical cell indexing and region covering library (M0 scaffold)."
+description = "Pure MoonBit S2 spherical cell indexing and region covering library (work in progress)."

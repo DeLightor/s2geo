@@ -6,7 +6,6 @@ import {
 }
 
 // Values
-pub fn face_sentinel(Int32) -> UInt64
 
 // Errors
 
@@ -19,7 +18,10 @@ pub fn CellId::children(Self) -> Result[Array[Self], S2Error]
 pub fn CellId::contains(Self, Self) -> Bool
 pub fn CellId::face(Self) -> Int32
 pub fn CellId::from_face(Int32) -> Result[Self, S2Error]
+pub fn CellId::from_face_ij(Int32, Int32, Int32) -> Result[Self, S2Error]
 pub fn CellId::from_face_pos_level(Int32, UInt64, Int32) -> Result[Self, S2Error]
+pub fn CellId::from_lat_lng(LatLng) -> Self
+pub fn CellId::from_point(Point3) -> Self
 pub fn CellId::from_raw(UInt64) -> Result[Self, S2Error]
 pub fn CellId::from_token(String) -> Result[Self, S2Error]
 pub fn CellId::intersects(Self, Self) -> Bool
@@ -30,7 +32,29 @@ pub fn CellId::prev(Self) -> Result[Self, S2Error]
 pub fn CellId::range_max(Self) -> UInt64
 pub fn CellId::range_min(Self) -> UInt64
 pub fn CellId::raw(Self) -> UInt64
+pub fn CellId::to_lat_lng(Self) -> LatLng
+pub fn CellId::to_point(Self) -> Point3
 pub fn CellId::to_token(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct LatLng {
+  lat : Double
+  lng : Double
+}
+pub fn LatLng::from_degrees(Double, Double) -> Result[Self, S2Error]
+pub fn LatLng::lat_degrees(Self) -> Double
+pub fn LatLng::lng_degrees(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct Point3 {
+  x : Double
+  y : Double
+  z : Double
+}
+pub fn Point3::new(Double, Double, Double) -> Result[Self, S2Error]
+pub fn Point3::x(Self) -> Double
+pub fn Point3::y(Self) -> Double
+pub fn Point3::z(Self) -> Double
 
 #derive(Eq, @debug.Debug)
 pub enum S2Error {
@@ -39,6 +63,11 @@ pub enum S2Error {
   InvalidLevel
   InvalidToken
   InvalidPosition
+  InvalidIJ
+  NonFinite
+  LatitudeOutOfRange
+  LongitudeOutOfRange
+  ZeroVector
   LeafHasNoChildren
 }
 

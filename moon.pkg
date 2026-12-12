@@ -1,1 +1,3 @@
-// Root package configuration for s2geo (M0 scaffold).
+import {
+  "moonbitlang/core/math",
+}

@@ -14,9 +14,9 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 
 ## Scope and Modification Statement
 
-- Planned port scope: pure-MoonBit core covering 64-bit `CellId`, cube-face projection, `Cell`, `NormalizedCellUnion`, `ConstrainedCovering`, `Cap`, `LatLngRect`, and `RegionCoverer` (with explicit error handling and `CoverageBudget` resource limits).
+- Port scope: pure-MoonBit core covering 64-bit `CellId`, cube-face projection, `Cell`, `NormalizedCellUnion`, `ConstrainedCovering`, `Cap`, `LatLngRect`, and `RegionCoverer` (with explicit error handling and `CoverageBudget` resource limits).
 - Explicit Non-Goals for initial scope: arbitrary `S2Polygon` boolean operations, `S2ShapeIndex`, `S2ClosestEdgeQuery`, WGS84 ellipsoidal geodesy, network/tile rendering.
-- All ported MoonBit source files will preserve the original Apache-2.0 copyright attribution for Google Inc. together with explicit modification notices (`rewritten in MoonBit`).
+- `cellid.mbt` and `geometry.mbt` adapt `s2/cellid.go`, `s2/stuv.go` and `s2/latlng.go`; they retain Google attribution and identify the MoonBit rewrite and input validation changes. The Hilbert traversal is implemented bit by bit instead of using the Go lookup tables.
 - `tools/s2-oracle-go/` is a thin differential-testing harness that imports `github.com/golang/geo/s2` at the pinned commit via `go.mod`/`go.sum` without bundling upstream Go source code into this repository or into `mooncakes.io` packages.
 
 ## Trademark Notice (Apache-2.0 Section 6)

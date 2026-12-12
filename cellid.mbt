@@ -17,6 +17,7 @@ pub enum S2Error {
   LatitudeOutOfRange
   LongitudeOutOfRange
   ZeroVector
+  ResourceLimit
   LeafHasNoChildren
 }
 

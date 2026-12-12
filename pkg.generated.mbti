@@ -14,8 +14,10 @@ import {
 pub struct CellId {
   bits : UInt64
 }
+pub fn CellId::all_neighbors(Self, Int32, Int32) -> Result[Array[Self], S2Error]
 pub fn CellId::children(Self) -> Result[Array[Self], S2Error]
 pub fn CellId::contains(Self, Self) -> Bool
+pub fn CellId::edge_neighbors(Self) -> Array[Self]
 pub fn CellId::face(Self) -> Int32
 pub fn CellId::from_face(Int32) -> Result[Self, S2Error]
 pub fn CellId::from_face_ij(Int32, Int32, Int32) -> Result[Self, S2Error]
@@ -68,6 +70,7 @@ pub enum S2Error {
   LatitudeOutOfRange
   LongitudeOutOfRange
   ZeroVector
+  ResourceLimit
   LeafHasNoChildren
 }
 

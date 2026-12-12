@@ -6,6 +6,7 @@ target/
 .mooncakes/
 tools/
 scripts/
+testdata/
 examples/web-playground/
 benchmarks/results/
 docs/raw/

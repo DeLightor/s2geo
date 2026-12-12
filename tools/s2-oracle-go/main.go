@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/golang/geo/r3"
+	"github.com/golang/geo/s1"
 	"github.com/golang/geo/s2"
 )
 
@@ -56,6 +57,7 @@ type Response struct {
 	CellIDHex             string      `json:"cell_id_hex,omitempty"`
 	Token                 string      `json:"token,omitempty"`
 	Face                  int         `json:"face"`
+	Orientation           int         `json:"orientation"`
 	Level                 int         `json:"level"`
 	LatF64Hex             string      `json:"lat_f64_hex,omitempty"`
 	LngF64Hex             string      `json:"lng_f64_hex,omitempty"`
@@ -90,6 +92,16 @@ type Response struct {
 	ContainsLatLng        bool        `json:"contains_latlng"`
 	RectBoundsHex         []string    `json:"rect_bounds_hex"`
 	CapBoundsHex          []string    `json:"cap_bounds_hex"`
+	VerticesLatLngHex     [][2]string `json:"vertices_latlng_hex,omitempty"`
+	DenormalizedHex       []string    `json:"denormalized_hex"`
+	RectCenterSizeHex     []string    `json:"rect_center_size_hex,omitempty"`
+	RectCapHex            []string    `json:"rect_cap_hex,omitempty"`
+	PointRectHex          []string    `json:"point_rect_hex,omitempty"`
+	AddedCapHex           []string    `json:"added_cap_hex,omitempty"`
+	UnionCapHex           []string    `json:"union_cap_hex,omitempty"`
+	CapRectHex            []string    `json:"cap_rect_hex,omitempty"`
+	AngleCapHex           []string    `json:"angle_cap_hex,omitempty"`
+	AreaCapHex            []string    `json:"area_cap_hex,omitempty"`
 	CentroidSumsHex       []string    `json:"centroid_sums_hex,omitempty"`
 	CentroidAbsSumsHex    []string    `json:"centroid_abs_sums_hex,omitempty"`
 	UnionBoundsHex        []string    `json:"union_bounds_hex"`
@@ -285,7 +297,7 @@ func handleRequest(req Request) Response {
 		otherCenter := s2.LatLngFromDegrees(values[4], values[5])
 		rect := s2.RectFromCenterSize(center, s2.LatLngFromDegrees(values[2], values[3]))
 		other := s2.RectFromCenterSize(otherCenter, s2.LatLngFromDegrees(values[6], values[7]))
-		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: rect.IsEmpty(), IsFull: rect.IsFull(), IsValid: rect.IsValid(), IsPoint: rect.IsPoint(), Contains: rect.Contains(other), Intersects: rect.Intersects(other), ContainsLatLng: rect.ContainsLatLng(otherCenter), ContainsPoint: rect.ContainsPoint(point), ContainsCell: rect.ContainsCell(s2.CellFromCellID(cid)), RectBoundsHex: rectHex(rect), UnionBoundsHex: rectHex(rect.Union(other)), IntersectionBoundsHex: rectHex(rect.Intersection(other)), AreaF64Hex: f64Hex(rect.Area())}
+		return Response{RectCenterSizeHex: []string{f64Hex(rect.Center().Lat.Degrees()), f64Hex(rect.Center().Lng.Degrees()), f64Hex(rect.Size().Lat.Degrees()), f64Hex(rect.Size().Lng.Degrees())}, RectCapHex: capHex(rect.CapBound()), PointRectHex: rectHex(s2.RectFromLatLng(center)), ID: req.ID, Op: req.Op, OK: true, IsEmpty: rect.IsEmpty(), IsFull: rect.IsFull(), IsValid: rect.IsValid(), IsPoint: rect.IsPoint(), Contains: rect.Contains(other), Intersects: rect.Intersects(other), ContainsLatLng: rect.ContainsLatLng(otherCenter), ContainsPoint: rect.ContainsPoint(point), ContainsCell: rect.ContainsCell(s2.CellFromCellID(cid)), RectBoundsHex: rectHex(rect), UnionBoundsHex: rectHex(rect.Union(other)), IntersectionBoundsHex: rectHex(rect.Intersection(other)), AreaF64Hex: f64Hex(rect.Area())}
 	case "cell_union":
 		var first, second s2.CellUnion
 		for index, list := range [][]string{req.CellIDsHex, req.OtherIDsHex} {
@@ -308,7 +320,9 @@ func handleRequest(req Request) Response {
 		first.Normalize()
 		second.Normalize()
 		sums, absSums := centroidTerms(first)
-		return Response{CentroidSumsHex: sums, CentroidAbsSumsHex: absSums, ID: req.ID, Op: req.Op, OK: true, IsEmpty: len(first) == 0, ContainsCell: first.ContainsCellID(probe), IntersectsCell: first.IntersectsCellID(probe), Contains: first.Contains(second), Intersects: first.Intersects(second), CellIDsHex: unionHex(first), UnionIDsHex: unionHex(s2.CellUnionFromUnion(first, second)), IntersectionIDsHex: unionHex(s2.CellUnionFromIntersection(first, second)), DifferenceIDsHex: unionHex(s2.CellUnionFromDifference(first, second)), ExactAreaHex: f64Hex(first.ExactArea()), ApproxAreaHex: f64Hex(first.ApproxArea()), AverageAreaHex: f64Hex(first.AverageArea()), RectBoundsHex: rectHex(first.RectBound()), CapBoundsHex: capHex(first.CapBound())}
+		denormalized := append(s2.CellUnion{}, first...)
+		denormalized.Denormalize(2, 1)
+		return Response{DenormalizedHex: unionHex(denormalized), ContainsPoint: first.ContainsPoint(probe.Point()), CentroidSumsHex: sums, CentroidAbsSumsHex: absSums, ID: req.ID, Op: req.Op, OK: true, IsEmpty: len(first) == 0, ContainsCell: first.ContainsCellID(probe), IntersectsCell: first.IntersectsCellID(probe), Contains: first.Contains(second), Intersects: first.Intersects(second), CellIDsHex: unionHex(first), UnionIDsHex: unionHex(s2.CellUnionFromUnion(first, second)), IntersectionIDsHex: unionHex(s2.CellUnionFromIntersection(first, second)), DifferenceIDsHex: unionHex(s2.CellUnionFromDifference(first, second)), ExactAreaHex: f64Hex(first.ExactArea()), ApproxAreaHex: f64Hex(first.ApproxArea()), AverageAreaHex: f64Hex(first.AverageArea()), RectBoundsHex: rectHex(first.RectBound()), CapBoundsHex: capHex(first.CapBound())}
 	case "cap_geometry":
 		values := make([]float64, 8)
 		for index, field := range []string{req.XF64Hex, req.YF64Hex, req.ZF64Hex, req.OtherXF64Hex, req.OtherYF64Hex, req.OtherZF64Hex, req.HeightF64Hex, req.OtherHeightF64Hex} {
@@ -333,7 +347,7 @@ func handleRequest(req Request) Response {
 		cap := s2.CapFromCenterHeight(center, values[6])
 		other := s2.CapFromCenterHeight(otherCenter, values[7])
 		cell := s2.CellFromCellID(cid)
-		return Response{ID: req.ID, Op: req.Op, OK: true, IsEmpty: cap.IsEmpty(), IsFull: cap.IsFull(), IsValid: cap.IsValid(), HeightF64Hex: f64Hex(cap.Height()), RadiusF64Hex: f64Hex(cap.Radius().Radians()), AreaF64Hex: f64Hex(cap.Area()), ContainsPoint: cap.ContainsPoint(otherCenter), Contains: cap.Contains(other), Intersects: cap.Intersects(other), ContainsCell: cap.ContainsCell(cell), IntersectsCell: cap.IntersectsCell(cell)}
+		return Response{AddedCapHex: capHex(cap.AddPoint(otherCenter)), UnionCapHex: capHex(cap.Union(other)), CapRectHex: rectHex(cap.RectBound()), AngleCapHex: capHex(s2.CapFromCenterAngle(center, s1.Angle(values[6]))), AreaCapHex: capHex(s2.CapFromCenterArea(center, values[6])), ID: req.ID, Op: req.Op, OK: true, IsEmpty: cap.IsEmpty(), IsFull: cap.IsFull(), IsValid: cap.IsValid(), HeightF64Hex: f64Hex(cap.Height()), RadiusF64Hex: f64Hex(cap.Radius().Radians()), AreaF64Hex: f64Hex(cap.Area()), ContainsPoint: cap.ContainsPoint(otherCenter), Contains: cap.Contains(other), Intersects: cap.Intersects(other), ContainsCell: cap.ContainsCell(cell), IntersectsCell: cap.IntersectsCell(cell)}
 	case "cell_geometry":
 		cid, ok := parseID(req.CellIDHex)
 		if !ok || !cid.IsValid() {
@@ -356,13 +370,19 @@ func handleRequest(req Request) Response {
 			return Response{ID: req.ID, Op: req.Op, Error: "zero_vector"}
 		}
 		cell := s2.CellFromCellID(cid)
+		orientation := cid.Face() & 1
+		for level := 1; level <= cid.Level(); level++ {
+			orientation ^= [4]int{1, 0, 0, 3}[cid.ChildPosition(level)]
+		}
 		point := s2.Point{Vector: r3.Vector{X: x, Y: y, Z: z}}
-		resp := Response{ID: req.ID, Op: req.Op, OK: true, CellIDHex: cellHex(cid), Face: cell.Face(), Level: cell.Level(), ContainsPoint: cell.ContainsPoint(point), Contains: cell.ContainsCell(s2.CellFromCellID(other)), Intersects: cell.IntersectsCell(s2.CellFromCellID(other)), ExactAreaHex: f64Hex(cell.ExactArea()), ApproxAreaHex: f64Hex(cell.ApproxArea()), AverageAreaHex: f64Hex(cell.AverageArea()), RectBoundsHex: rectHex(cell.RectBound()), CapBoundsHex: capHex(cell.CapBound())}
+		resp := Response{Orientation: orientation, ID: req.ID, Op: req.Op, OK: true, CellIDHex: cellHex(cid), Face: cell.Face(), Level: cell.Level(), ContainsPoint: cell.ContainsPoint(point), Contains: cell.ContainsCell(s2.CellFromCellID(other)), Intersects: cell.IntersectsCell(s2.CellFromCellID(other)), ExactAreaHex: f64Hex(cell.ExactArea()), ApproxAreaHex: f64Hex(cell.ApproxArea()), AverageAreaHex: f64Hex(cell.AverageArea()), RectBoundsHex: rectHex(cell.RectBound()), CapBoundsHex: capHex(cell.CapBound())}
 		center := cell.Center()
 		resp.XF64Hex, resp.YF64Hex, resp.ZF64Hex = f64Hex(center.X), f64Hex(center.Y), f64Hex(center.Z)
 		for index := range 4 {
 			vertex := cell.Vertex(index)
 			resp.VerticesHex = append(resp.VerticesHex, [3]string{f64Hex(vertex.X), f64Hex(vertex.Y), f64Hex(vertex.Z)})
+			ll := s2.LatLngFromPoint(vertex)
+			resp.VerticesLatLngHex = append(resp.VerticesLatLngHex, [2]string{f64Hex(ll.Lat.Degrees()), f64Hex(ll.Lng.Degrees())})
 		}
 		return resp
 	case "cell_info", "parent", "all_neighbors", "relation", "next", "prev":

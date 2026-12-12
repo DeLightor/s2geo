@@ -182,3 +182,20 @@ func TestRectGeometry(t *testing.T) {
 		t.Fatalf("unexpected rectangle: %+v", r)
 	}
 }
+
+func TestM2ExtendedGeometryFields(t *testing.T) {
+	r := handleRequest(Request{Op: "cap_geometry", CellIDHex: "1000000000000000", XF64Hex: f64Hex(1), YF64Hex: f64Hex(0), ZF64Hex: f64Hex(0), OtherXF64Hex: f64Hex(0), OtherYF64Hex: f64Hex(1), OtherZF64Hex: f64Hex(0), HeightF64Hex: f64Hex(0.5), OtherHeightF64Hex: f64Hex(0.25)})
+	encoded, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(encoded, &fields); err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"added_cap_hex", "union_cap_hex", "cap_rect_hex", "angle_cap_hex", "area_cap_hex"} {
+		if lenValue, ok := fields[field].([]any); !ok || len(lenValue) != 4 {
+			t.Errorf("missing %s: %s", field, encoded)
+		}
+	}
+}

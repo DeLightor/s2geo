@@ -47,6 +47,18 @@ def union_axis_tolerances(result):
     return tolerances
 
 
+def emit_union_cap_comparison(expression, cap, tolerances):
+    if len(cap) != 4 or len(tolerances) != 3:
+        raise RuntimeError('incorrect oracle cap dimensions')
+    lines = []
+    for axis, value, tolerance in zip(('x', 'y', 'z'), cap, tolerances):
+        lines.append(f'  let delta_{axis} = {expression}.center().{axis}() - {gate.hx(value)}.reinterpret_as_double()')
+        lines.append(f'  assert_true(delta_{axis}.abs() <= {gate.hx(gate.fhex(tolerance))}.reinterpret_as_double())')
+    lines.append('  let center_delta = (delta_x * delta_x + delta_y * delta_y + delta_z * delta_z).sqrt()')
+    lines.append(f'  assert_true(({expression}.height() - {gate.hx(cap[3])}.reinterpret_as_double()).abs() <= 0.00000000000001 + 1.01 * center_delta)')
+    return lines
+
+
 def emit_bounds(expression, result, axis_tolerances=None):
     rect = result['rect_bounds_hex']
     cap = result['cap_bounds_hex']
@@ -55,9 +67,11 @@ def emit_bounds(expression, result, axis_tolerances=None):
     lines = []
     for accessor, value in zip(('lat_interval().lo()', 'lat_interval().hi()', 'lng_interval().lo()', 'lng_interval().hi()'), rect):
         lines.append(f'  assert_true(({expression}.rect_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
-    tolerances = (axis_tolerances or [1e-14] * 3) + [1e-14]
-    for accessor, value, tolerance in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), cap, tolerances):
-        lines.append(f'  assert_true(({expression}.cap_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= {gate.hx(gate.fhex(tolerance))}.reinterpret_as_double())')
+    if axis_tolerances is not None:
+        lines.extend(emit_union_cap_comparison(expression + '.cap_bound()', cap, axis_tolerances))
+    else:
+        for accessor, value in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), cap):
+            lines.append(f'  assert_true(({expression}.cap_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
     return lines
 
 
@@ -68,6 +82,8 @@ def emit_cell(index, request, result):
     lines.append(f'  let other = @s2geo.Cell::from_cell_id(@s2geo.CellId::from_raw(0x{request["other_id_hex"]}UL).unwrap())')
     coords = ','.join(f'0x{request[axis+"_f64_hex"]}UL.reinterpret_as_double()' for axis in ('x','y','z'))
     lines.append(f'  let point = @s2geo.Point3::new({coords}).unwrap()')
+    lines.append('  assert_eq(cell.id(), id)')
+    lines.append(f'  assert_eq(cell.orientation(), {result["orientation"]})')
     lines.append(f'  assert_eq(cell.face(), {result["face"]})')
     lines.append(f'  assert_eq(cell.level(), {result["level"]})')
     lines.append(f'  assert_eq(cell.is_leaf(), {str(result["level"] == 30).lower()})')
@@ -83,6 +99,18 @@ def emit_cell(index, request, result):
             raise RuntimeError('incorrect oracle vertex dimension')
         for axis, value in zip(('x','y','z'), axes):
             lines.append(f'  assert_true((vertices[{vertex}].{axis}() - 0x{value}UL.reinterpret_as_double()).abs() <= 0.000000000000003)')
+    if len(result['vertices_latlng_hex']) != 4:
+        raise RuntimeError('incorrect oracle vertex latitude/longitude count')
+    lines.append('  let vertex_latlng = cell.vertices_latlng()')
+    lines.append('  assert_eq(vertex_latlng.length(), 4)')
+    for index, values in enumerate(result['vertices_latlng_hex']):
+        if len(values) != 2:
+            raise RuntimeError('incorrect oracle vertex latitude/longitude dimension')
+        lines.append(f'  assert_eq(cell.vertex({index}).unwrap(), vertices[{index}])')
+        for axis, value in zip(('lat_degrees', 'lng_degrees'), values):
+            lines.append(f'  assert_true((vertex_latlng[{index}].{axis}() - {gate.hx(value)}.reinterpret_as_double()).abs() * 0.017453292519943295 <= 0.00000000000001)')
+    lines.append('  assert_true(cell.vertex(-1) is Err(@s2geo.S2Error::InvalidVertex))')
+    lines.append('  assert_true(cell.vertex(4) is Err(@s2geo.S2Error::InvalidVertex))')
     lines.append('  let center = cell.center()')
     for axis in ('x','y','z'):
         value = result[axis+'_f64_hex']
@@ -109,6 +137,23 @@ def emit_cap(index, request, result):
         lines.append(f'  assert_eq(cap.{method}({argument}), {str(result[field]).lower()})')
     for method, field in [('height','height_f64_hex'), ('radius','radius_f64_hex'), ('area','area_f64_hex')]:
         lines.append(f'  assert_true((cap.{method}() - 0x{result[field]}UL.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    lines.append('  assert_true(@s2geo.Cap::empty().is_empty())')
+    lines.append('  assert_true(@s2geo.Cap::full().is_full())')
+    lines.append('  assert_eq(cap.cap_bound(), cap)')
+    lines.append('  assert_eq(@s2geo.Cap::from_point(center).unwrap().center(), center)')
+    lines.append(f'  let angle_cap = @s2geo.Cap::from_center_angle(center, @s2geo.Angle::from_radians(0x{request["height_f64_hex"]}UL.reinterpret_as_double()).unwrap()).unwrap()')
+    lines.append(f'  let area_cap = @s2geo.Cap::from_center_area(center, 0x{request["height_f64_hex"]}UL.reinterpret_as_double()).unwrap()')
+    lines.append('  let added_cap = cap.add_point(other_center).unwrap()')
+    lines.append('  let union_cap = cap.union(other)')
+    for expression, field in [('added_cap', 'added_cap_hex'), ('union_cap', 'union_cap_hex'), ('angle_cap', 'angle_cap_hex'), ('area_cap', 'area_cap_hex')]:
+        if len(result[field]) != 4:
+            raise RuntimeError('incorrect oracle extended cap dimensions')
+        for accessor, value in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), result[field]):
+            lines.append(f'  assert_true(({expression}.{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    if len(result['cap_rect_hex']) != 4:
+        raise RuntimeError('incorrect oracle cap rectangle dimensions')
+    for accessor, value in zip(('lat_interval().lo()', 'lat_interval().hi()', 'lng_interval().lo()', 'lng_interval().hi()'), result['cap_rect_hex']):
+        lines.append(f'  assert_true((cap.rect_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
     lines.append('}')
     return '\n'.join(lines)
 
@@ -119,6 +164,11 @@ def emit_union(index, request, result):
         values = ','.join(f'@s2geo.CellId::from_raw(0x{value}UL).unwrap()' for value in request[field])
         lines.append(f'  let {name} = @s2geo.NormalizedCellUnion::from_cell_ids([{values}])')
     lines.append(f'  let probe = @s2geo.CellId::from_raw(0x{request["cell_id_hex"]}UL).unwrap()')
+    lines.append(f'  assert_eq(first.contains_point(probe.to_point()), {str(result["contains_point"]).lower()})')
+    lines.append(f'  assert_eq(first.len(), {len(result["cell_ids_hex"])})')
+    lines.append('  assert_eq(@s2geo.NormalizedCellUnion::normalize(first.cell_ids()), first)')
+    denorm = ','.join(f'0x{value}UL' for value in result['denormalized_hex'])
+    lines.append(f'  assert_eq(first.denormalize(2, 1).unwrap().map(fn(id) {{ id.raw() }}), [{denorm}])')
     for method, field, argument in [('is_empty','is_empty',''), ('contains_cell_id','contains_cell','probe'), ('intersects_cell_id','intersects_cell','probe'), ('contains_union','contains','other'), ('intersects_union','intersects','other')]:
         lines.append(f'  assert_eq(first.{method}({argument}), {str(result[field]).lower()})')
     for expression, field in [('first','cell_ids_hex'), ('first.union(other)','union_ids_hex'), ('first.intersection(other)','intersection_ids_hex'), ('first.difference(other)','difference_ids_hex')]:
@@ -157,9 +207,38 @@ def emit_rect(index, request, result):
             raise RuntimeError('incorrect oracle rectangle bounds count')
         for accessor, value in zip(('lat_interval().lo()', 'lat_interval().hi()', 'lng_interval().lo()', 'lng_interval().hi()'), values):
             lines.append(f'  assert_true(({expression}.{accessor} - 0x{value}UL.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    if len(result['rect_center_size_hex']) != 4 or len(result['rect_cap_hex']) != 4 or len(result['point_rect_hex']) != 4:
+        raise RuntimeError('incorrect oracle extended rect dimensions')
+    for expression, value in zip(('first.center().lat_degrees()', 'first.center().lng_degrees()', 'first.size().lat_degrees()', 'first.size().lng_degrees()'), result['rect_center_size_hex']):
+        lines.append(f'  assert_true(({expression} - {gate.hx(value)}.reinterpret_as_double()).abs() * 0.017453292519943295 <= 0.00000000000001)')
+    for accessor, value in zip(('center().x()', 'center().y()', 'center().z()', 'height()'), result['rect_cap_hex']):
+        lines.append(f'  assert_true((first.cap_bound().{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    for accessor, value in zip(('lat_interval().lo()', 'lat_interval().hi()', 'lng_interval().lo()', 'lng_interval().hi()'), result['point_rect_hex']):
+        lines.append(f'  assert_true((@s2geo.LatLngRect::from_latlng(first_center).{accessor} - {gate.hx(value)}.reinterpret_as_double()).abs() <= 0.00000000000001)')
+    lines.append('  assert_true(@s2geo.LatLngRect::empty().is_empty())')
+    lines.append('  assert_true(@s2geo.LatLngRect::full().is_full())')
+    lines.append('  assert_eq(first.rect_bound(), first)')
     lines.append(f'  assert_true((first.area() - 0x{result["area_f64_hex"]}UL.reinterpret_as_double()).abs() <= 0.00000000000002)')
     lines.append('}')
     return '\n'.join(lines)
+
+
+def load_persistent_vectors(path):
+    corpus = json.loads(path.read_text())
+    required = {'cell_geometry', 'cap_geometry', 'cell_union', 'rect_geometry'}
+    if set(corpus) != required:
+        raise RuntimeError('persistent L2 vector categories missing or extra')
+    for op, rows in corpus.items():
+        if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) or row.get('op') != op for row in rows):
+            raise RuntimeError('invalid persistent L2 vectors: ' + op)
+    return corpus
+
+
+def incorporate_persistent(requests, rows):
+    if not rows or len(rows) > len(requests):
+        raise RuntimeError('invalid persistent L2 vector count')
+    for index, row in enumerate(rows, start=len(requests) - len(rows)):
+        requests[index] = dict(row, id=str(index))
 
 
 def run_l2(seed, targets):
@@ -171,6 +250,7 @@ def run_l2(seed, targets):
     if metadata.get('Origin', {}).get('Hash') != gate.EXPECTED_SHA:
         raise RuntimeError('oracle module commit mismatch')
     gate.command(['go', 'mod', 'verify'], gate.ORACLE)
+    corpus = load_persistent_vectors(gate.ROOT / "testdata/l2_vectors.json")
     rng = random.Random(seed)
     count = 600
     with tempfile.TemporaryDirectory(prefix='s2l2-', dir=os.environ['TMPDIR']) as temporary:
@@ -186,6 +266,7 @@ def run_l2(seed, targets):
         for index, cell in enumerate(cells):
             point = seams[index % len(seams)] if index < 96 else tuple(rng.uniform(-1, 1) for _ in range(3))
             requests.append({'id': str(index), 'op': 'cell_geometry', 'cell_id_hex': cell['cell_id_hex'], 'other_id_hex': cells[index if index % 3 == 0 else (index + 113) % count]['cell_id_hex'], **{axis+'_f64_hex': gate.fhex(value) for axis, value in zip(('x','y','z'), point)}})
+        incorporate_persistent(requests, corpus["cell_geometry"])
         rows = gate.exchange(binary, requests)
         cap_requests = []
         axes = [(1.0,0.0,0.0), (-1.0,0.0,0.0), (0.0,1.0,0.0), (0.0,-1.0,0.0), (0.0,0.0,1.0), (0.0,0.0,-1.0)]
@@ -200,6 +281,7 @@ def run_l2(seed, targets):
             height = heights[index % len(heights)] if index < 200 else rng.uniform(-0.1, 2.1)
             other_height = heights[(index // 8) % len(heights)] if index < 200 else rng.uniform(-0.1, 2.1)
             cap_requests.append({'id':str(index), 'op':'cap_geometry', 'cell_id_hex':cells[(index*17) % count]['cell_id_hex'], 'height_f64_hex':gate.fhex(height), 'other_height_f64_hex':gate.fhex(other_height), **{axis+'_f64_hex':gate.fhex(value) for axis,value in zip(('x','y','z'),center)}, **{'other_'+axis+'_f64_hex':gate.fhex(value) for axis,value in zip(('x','y','z'),other_center)}})
+        incorporate_persistent(cap_requests, corpus["cap_geometry"])
         caps = gate.exchange(binary, cap_requests)
         union_requests = []
         def children(value):
@@ -226,6 +308,7 @@ def run_l2(seed, targets):
                 first, other = [root, siblings[0]], [cells[(index + 1) % 6]['cell_id_hex']]
             probe = siblings[index % 4] if index % 2 else root
             union_requests.append({'id':str(index), 'op':'cell_union', 'cell_ids_hex':first, 'other_ids_hex':other, 'cell_id_hex':probe})
+        incorporate_persistent(union_requests, corpus["cell_union"])
         unions = gate.exchange(binary, union_requests)
         rect_requests = []
         for index in range(count):
@@ -242,6 +325,7 @@ def run_l2(seed, targets):
             point = axes[index % 6] if index < 120 else unit()
             values = {'lat':lat, 'lng':lng, 'lat_size':lat_size, 'lng_size':lng_size, 'other_lat':other_lat, 'other_lng':other_lng, 'other_lat_size':other_lat_size, 'other_lng_size':other_lng_size, **dict(zip(('x','y','z'),point))}
             rect_requests.append({'id':str(index), 'op':'rect_geometry', 'cell_id_hex':cells[(index*11) % count]['cell_id_hex'], **{key+'_f64_hex':gate.fhex(value) for key,value in values.items()}})
+        incorporate_persistent(rect_requests, corpus["rect_geometry"])
         rects = gate.exchange(binary, rect_requests)
         invalid = [
             (dict(requests[0], cell_id_hex='0000000000000000'), 'invalid_cell_id_hex', '@s2geo.CellId::from_raw(0UL) is Err(@s2geo.S2Error::InvalidCellId)'),
@@ -249,6 +333,9 @@ def run_l2(seed, targets):
             (dict(cap_requests[0], x_f64_hex=gate.fhex(2.0), y_f64_hex=gate.fhex(0.0), z_f64_hex=gate.fhex(0.0)), 'invalid_point', '@s2geo.Cap::from_point(@s2geo.Point3::new(2.0, 0.0, 0.0).unwrap()) is Err(@s2geo.S2Error::InvalidPoint)'),
             (dict(cap_requests[0], height_f64_hex='7ff8000000000000'), 'non_finite_coordinate', '@s2geo.Cap::from_center_height(@s2geo.Point3::new(1.0, 0.0, 0.0).unwrap(), 0x7ff8000000000000UL.reinterpret_as_double()) is Err(@s2geo.S2Error::NonFinite)'),
             (dict(rect_requests[0], lat_f64_hex=gate.fhex(91.0)), 'coordinate_out_of_range', '@s2geo.LatLng::from_degrees(91.0, 0.0) is Err(@s2geo.S2Error::LatitudeOutOfRange)'),
+            (dict(rect_requests[0], lng_f64_hex=gate.fhex(181.0)), 'coordinate_out_of_range', '@s2geo.LatLng::from_degrees(0.0, 181.0) is Err(@s2geo.S2Error::LongitudeOutOfRange)'),
+            (dict(requests[0], x_f64_hex=gate.fhex(0.0), y_f64_hex=gate.fhex(0.0), z_f64_hex=gate.fhex(0.0)), 'zero_vector', '@s2geo.Point3::new(0.0, 0.0, 0.0) is Err(@s2geo.S2Error::ZeroVector)'),
+            (dict(cap_requests[0], other_x_f64_hex=gate.fhex(0.0), other_y_f64_hex=gate.fhex(0.0), other_z_f64_hex=gate.fhex(0.0)), 'invalid_point', '@s2geo.Cap::from_point(@s2geo.Point3::new(0.5, 0.0, 0.0).unwrap()) is Err(@s2geo.S2Error::InvalidPoint)'),
         ]
         invalid_requests = [dict(request, id=f'invalid{index}') for index, (request, _, _) in enumerate(invalid)]
         invalid_rows = gate.exchange(binary, invalid_requests, allow_errors=True)
@@ -257,20 +344,25 @@ def run_l2(seed, targets):
         source += '\n\n' + '\n\n'.join(emit_cap(index, request, row) for index, (request, row) in enumerate(zip(cap_requests, caps)))
         source += '\n\n' + '\n\n'.join(emit_union(index, request, row) for index, (request, row) in enumerate(zip(union_requests, unions)))
         source += '\n\n' + '\n\n'.join(emit_rect(index, request, row) for index, (request, row) in enumerate(zip(rect_requests, rects)))
-        source += '\n\n///|\ntest "s2diff_l2_invalid_inputs" {\n' + '\n'.join('  assert_true(' + expression + ')' for _, _, expression in invalid) + '\n}\n'
+        extra_invalid = [
+            '@s2geo.NormalizedCellUnion::from_cell_ids([@s2geo.CellId::from_face(0).unwrap()]).denormalize(-1, 1) is Err(@s2geo.S2Error::InvalidLevel)',
+            '@s2geo.NormalizedCellUnion::from_cell_ids([@s2geo.CellId::from_face(0).unwrap()]).denormalize(0, 0) is Err(@s2geo.S2Error::InvalidLevel)',
+            '@s2geo.NormalizedCellUnion::from_cell_ids([@s2geo.CellId::from_face(0).unwrap()]).denormalize(9, 1) is Err(@s2geo.S2Error::ResourceLimit)',
+        ]
+        source += '\n\n///|\ntest "s2diff_l2_invalid_inputs" {\n' + '\n'.join('  assert_true(' + expression + ')' for expression in [entry[2] for entry in invalid] + extra_invalid) + '\n}\n'
         try:
             gate.GENERATED.write_text(source)
             failures = []
             for target in targets:
                 run = subprocess.run(['moon', 'test', '--target', target, '--filter', 's2diff_l2_*'], cwd=gate.ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 if gate.valid_test_summary(run.returncode, run.stdout, 4 * count + 1):
-                    print(f'{target}: cell_geometry {count}/{count}; cap_geometry {count}/{count}; cell_union {count}/{count}; rect_geometry {count}/{count}; invalid {len(invalid)}/{len(invalid)} passed', flush=True)
+                    print(f'{target}: cell_geometry {count}/{count}; cap_geometry {count}/{count}; cell_union {count}/{count}; rect_geometry {count}/{count}; invalid {len(invalid) + len(extra_invalid)}/{len(invalid) + len(extra_invalid)} passed', flush=True)
                 else:
                     failures.append(target)
                     print(f'{target}: exit={run.returncode}\n{run.stdout}', flush=True)
-            print(f'L2 seed={seed} upstream={gate.EXPECTED_SHA} requests={len(cell_requests)+len(requests)+len(cap_requests)+len(union_requests)+len(rect_requests)+len(invalid_requests)} responses={len(cells)+len(rows)+len(caps)+len(unions)+len(rects)+len(invalid_rows)} opcodes=face_pos_level,cell_geometry,cap_geometry,cell_union,rect_geometry (partial)', flush=True)
+            print(f'L2 seed={seed} upstream={gate.EXPECTED_SHA} requests={len(cell_requests)+len(requests)+len(cap_requests)+len(union_requests)+len(rect_requests)+len(invalid_requests)} responses={len(cells)+len(rows)+len(caps)+len(unions)+len(rects)+len(invalid_rows)} opcodes=face_pos_level,cell_geometry,cap_geometry,cell_union,rect_geometry persistent={sum(map(len, corpus.values()))}', flush=True)
             if failures:
                 raise RuntimeError('L2 target failures: ' + ','.join(failures))
         finally:
             gate.GENERATED.unlink(missing_ok=True)
-    gate.require_l2_coverage({'cell_geometry'})
+    gate.require_l2_coverage(row['op'] for group in (requests, cap_requests, union_requests, rect_requests) for row in group)

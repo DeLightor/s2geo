@@ -38,8 +38,24 @@ class GateTests(unittest.TestCase):
         self.assertIn("requires native,js,wasm-gc", p.stderr)
 
     def test_l2_rejects_missing_required_opcode_coverage(self):
+        diff_gate.require_l2_coverage(diff_gate.L2_REQUIRED_OPS)
+        for op in diff_gate.L2_REQUIRED_OPS:
+            with self.assertRaises(RuntimeError):
+                diff_gate.require_l2_coverage(diff_gate.L2_REQUIRED_OPS - {op})
         with self.assertRaises(RuntimeError):
-            diff_gate.require_l2_coverage({"cell_geometry"})
+            diff_gate.require_l2_coverage(set())
+
+    def test_persisted_vectors_fail_closed(self):
+        corpus = diff_l2.load_persistent_vectors(ROOT / "testdata/l2_vectors.json")
+        self.assertEqual(set(corpus), diff_gate.L2_REQUIRED_OPS)
+        with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as directory:
+            path = Path(directory) / "vectors.json"
+            for data in ("{}", '{"cell_geometry": []}', "null"):
+                path.write_text(data)
+                with self.assertRaises((RuntimeError, TypeError)):
+                    diff_l2.load_persistent_vectors(path)
+        with self.assertRaises(RuntimeError):
+            diff_l2.incorporate_persistent([], corpus["cell_union"])
 
     def test_union_axis_tolerances_follow_condition_number(self):
         self.assertEqual(diff_l2.axis_tolerance(1.0), 1e-14)
@@ -48,6 +64,28 @@ class GateTests(unittest.TestCase):
         for value in (-1.0, float("nan")):
             with self.assertRaises(ValueError):
                 diff_l2.axis_tolerance(value)
+
+    def test_union_height_bound_accepts_measured_drift_and_rejects_excess(self):
+        values = [diff_gate.fhex(x) for x in (1.0 + 1e-13, 0.0, 0.0, 0.5 + 5e-14)]
+        good = diff_l2.emit_union_cap_comparison("cap", values, [1e-9] * 3)
+        axis_bad = diff_l2.emit_union_cap_comparison("cap", values, [1e-14] * 3)
+        values[3] = diff_gate.fhex(0.5 + 1.4e-13)
+        tight_bad = diff_l2.emit_union_cap_comparison("cap", values, [1e-9] * 3)
+        values[3] = diff_gate.fhex(0.5 + 1e-11)
+        bad = diff_l2.emit_union_cap_comparison("cap", values, [1e-9] * 3)
+        fixture = ROOT / "s2_gate_selfcheck_test.mbt"
+        if fixture.exists():
+            self.fail("refusing to overwrite self-check fixture")
+        try:
+            setup = "  let cap = @s2geo.Cap::from_center_height(@s2geo.Point3::new(1.0, 0.0, 0.0).unwrap(), 0.5).unwrap()\n"
+            fixture.write_text('///|\ntest "s2_gate_height_good" {\n' + setup + "\n".join(good) + '\n}\n///|\ntest "s2_gate_height_bad" {\n' + setup + "\n".join(bad) + '\n}\n///|\ntest "s2_gate_height_tight_bad" {\n' + setup + "\n".join(tight_bad) + '\n}\n///|\ntest "s2_gate_height_axis_bad" {\n' + setup + "\n".join(axis_bad) + "\n}\n")
+            for target in diff_gate.TARGETS:
+                p = subprocess.run(["moon", "test", "--target", target, "--filter", "s2_gate_height_*"], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.assertNotEqual(p.returncode, 0, target + ": " + p.stdout)
+                self.assertIn("Total tests: 4, passed: 1, failed: 3.", p.stdout)
+                self.assertIn("s2_gate_height_bad", p.stdout)
+        finally:
+            fixture.unlink(missing_ok=True)
 
     def test_l2_invalid_responses_must_match_each_expected_error(self):
         diff_l2.verify_invalid_responses([{"ok": False, "error": "invalid_point"}], ["invalid_point"])

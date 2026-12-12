@@ -36,17 +36,20 @@ class GateTests(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("requires native,js,wasm-gc", p.stderr)
 
-    def test_wrong_id_really_fails_on_all_targets(self):
+    def test_wrong_id_and_boolean_really_fail_on_all_targets(self):
         fixture = ROOT / "s2_gate_selfcheck_test.mbt"
         if fixture.exists():
             self.fail("refusing to overwrite self-check fixture")
         try:
-            fixture.write_text('///|\ntest "s2_gate_wrong_id" { assert_eq(@s2geo.CellId::from_face(0).map(fn(x) { x.raw() }), Ok(0x3000000000000000UL)) }\n')
+            fixture.write_text(
+                '///|\ntest "s2_gate_wrong_id" { assert_eq(@s2geo.CellId::from_face(0).map(fn(x) { x.raw() }), Ok(0x3000000000000000UL)) }\n'
+                '///|\ntest "s2_gate_wrong_bool" { assert_eq(@s2geo.CellId::from_face(0).unwrap().is_face(), false) }\n'
+            )
             for target in diff_gate.TARGETS:
-                p = subprocess.run(["moon", "test", "--target", target, "--filter", "s2_gate_wrong_id"],
+                p = subprocess.run(["moon", "test", "--target", target, "--filter", "s2_gate_wrong_*"],
                                    cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 self.assertNotEqual(p.returncode, 0, target + ": " + p.stdout)
-                self.assertIn("Total tests: 1, passed: 0, failed: 1.", p.stdout)
+                self.assertIn("Total tests: 2, passed: 0, failed: 2.", p.stdout)
         finally:
             fixture.unlink(missing_ok=True)
 

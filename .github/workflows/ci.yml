@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene-and-api:
+    name: Hygiene, Format, API Snapshot & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Print toolchain version
+        run: moon version --all
+
+      - name: Format check
+        run: moon fmt --check
+
+      - name: Public API (.mbti) check
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: Secret and hygiene scan
+        run: bash scripts/secret-scan.sh --working-tree
+
+  matrix-verify:
+    name: Verify (${{ matrix.os }} / ${{ matrix.target }})
+    needs: [hygiene-and-api]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: native
+          - os: ubuntu-latest
+            target: js
+          - os: ubuntu-latest
+            target: wasm-gc
+          - os: macos-latest
+            target: native
+          - os: macos-latest
+            target: wasm-gc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Check (${{ matrix.target }})
+        run: moon check --deny-warn --target ${{ matrix.target }}
+
+      - name: Build (${{ matrix.target }})
+        run: moon build --target ${{ matrix.target }}
+
+      - name: Test (${{ matrix.target }})
+        run: moon test --target ${{ matrix.target }}
+
+  diff-and-fuzz-go:
+    name: Go Reference Oracle & Differential Harness
+    needs: [hygiene-and-api]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/s2-oracle-go/go.mod
+          cache-dependency-path: tools/s2-oracle-go/go.sum
+
+      - name: Verify and test pinned Go oracle
+        working-directory: tools/s2-oracle-go
+        run: |
+          go mod verify
+          go test -v ./...
+
+  benchmark:
+    name: Benchmark Smoke
+    needs: [matrix-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Run benchmarks (M0 scaffold check)
+        run: moon bench --target native
+
+  package-gate:
+    name: Package Allowlist & Metadata Gate
+    needs: [hygiene-and-api, matrix-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: Check required metadata files
+        run: |
+          test -s LICENSE
+          test -s THIRD_PARTY.md
+          test -s README.md
+          test -s moon.mod
+
+      - name: Verify moon package file list excludes non-library assets
+        run: |
+          LIST="$(moon package --list)"
+          echo "$LIST"
+          if echo "$LIST" | grep -E '(^|/)(tools|scripts|\.github|toolchain\.lock|\.env|credentials\.json)'; then
+            echo "ERROR: Forbidden non-library asset found in moon package --list!"
+            exit 1
+          fi

@@ -1,0 +1,20 @@
+# Exclude non-library assets from mooncakes.io packages
+.git/
+.github/
+_build/
+target/
+.mooncakes/
+tools/
+scripts/
+examples/web-playground/
+benchmarks/results/
+docs/raw/
+toolchain.lock
+.env
+.env.*
+credentials.json
+.DS_Store
+*.log
+*.tmp
+*.tar.gz
+*.wasm

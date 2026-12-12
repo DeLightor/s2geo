@@ -1,0 +1,12 @@
+_build/
+target/
+.mooncakes/
+.env
+.env.*
+credentials.json
+.DS_Store
+*.log
+*.tmp
+*.tar.gz
+*.exe
+tools/s2-oracle-go/s2-oracle

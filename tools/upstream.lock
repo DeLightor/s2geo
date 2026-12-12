@@ -1,0 +1,10 @@
+# Pinned Upstream Reference Baseline
+
+repository = "https://github.com/golang/geo"
+module = "github.com/golang/geo"
+branch = "master"
+commit_sha = "060cd74ed0c3091d6976a8b79cdc9b7313294aa4"
+commit_date_utc = "2026-12-11T04:06:59Z"
+go_pseudo_version = "v0.0.0-20261211040659-060cd74ed0c3"
+license = "Apache-2.0"
+upstream_notice_file = "none"

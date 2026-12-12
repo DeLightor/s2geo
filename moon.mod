@@ -1,0 +1,15 @@
+name = "delightor/s2geo"
+
+version = "0.1.0"
+
+readme = "README.md"
+
+repository = ""
+
+license = "Apache-2.0"
+
+keywords = [ "s2", "geo", "geometry", "spatial", "spherical" ]
+
+preferred_target = "wasm-gc"
+
+description = "Pure MoonBit S2 spherical cell indexing and region covering library (M0 scaffold)."

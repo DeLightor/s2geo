@@ -48,3 +48,21 @@ test "circular interval handles date line and special full and empty" {
     line.contains(0x7ff8000000000000UL.reinterpret_as_double()) is Err(_),
   )
 }
+
+///|
+test "nonnegative angle rejects negative and nonfinite values" {
+  assert_true(
+    @s2geo.Angle::from_nonnegative_radians(-1.0)
+    is Err(@s2geo.S2Error::InvalidInterval),
+  )
+  assert_true(
+    @s2geo.Angle::from_nonnegative_radians(
+      0x7ff8000000000000UL.reinterpret_as_double(),
+    )
+    is Err(@s2geo.S2Error::NonFinite),
+  )
+  assert_eq(
+    @s2geo.Angle::from_nonnegative_radians(0.25).unwrap().radians(),
+    0.25,
+  )
+}

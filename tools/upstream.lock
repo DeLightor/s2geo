@@ -45,19 +45,19 @@ local_sha256 = "8cd3fd68f4f2f99e400c11ad287b6629d6c17c6d89029a27407201c515dfbdd1
 upstream = "s1/angle.go"
 upstream_sha256 = "20ea6741ae043717ab3ee07fae0f4e431d5926635a379d22317e5fedfe58f611"
 local = "primitives.mbt"
-local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+local_sha256 = "55cd1ac63ffae7f9c13f7861cdb222e04b9b5e40503456bce52451d00a1a79c4"
 
 [[file_map]]
 upstream = "s1/interval.go"
 upstream_sha256 = "e9c83a247f6800bc101746681fa071af9908e02f3dbcd7a00ec2c2ab548c5de9"
 local = "primitives.mbt"
-local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+local_sha256 = "55cd1ac63ffae7f9c13f7861cdb222e04b9b5e40503456bce52451d00a1a79c4"
 
 [[file_map]]
 upstream = "r1/interval.go"
 upstream_sha256 = "23eb8c88afd91c5a70482b501ae1b9ff2dc59f279c4e6fd8ea4f56a8c0fd0d22"
 local = "primitives.mbt"
-local_sha256 = "1ff130f1e03d7160b9054281d55020a00e59c5a619d6ae739c71df972e70b2cb"
+local_sha256 = "55cd1ac63ffae7f9c13f7861cdb222e04b9b5e40503456bce52451d00a1a79c4"
 
 [[file_map]]
 upstream = "go1.27.5:math/sin.go"

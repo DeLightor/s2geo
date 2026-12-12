@@ -16,6 +16,7 @@ pub struct Angle {
 }
 pub fn Angle::degrees(Self) -> Double
 pub fn Angle::from_degrees(Double) -> Result[Self, S2Error]
+pub fn Angle::from_nonnegative_radians(Double) -> Result[Self, S2Error]
 pub fn Angle::from_radians(Double) -> Result[Self, S2Error]
 pub fn Angle::radians(Self) -> Double
 

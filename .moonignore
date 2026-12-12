@@ -7,7 +7,7 @@ target/
 tools/
 scripts/
 testdata/
-examples/web-playground/
+examples/
 benchmarks/results/
 docs/raw/
 toolchain.lock

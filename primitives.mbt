@@ -202,3 +202,17 @@ pub fn S1Interval::lo(self : S1Interval) -> Double {
 pub fn S1Interval::hi(self : S1Interval) -> Double {
   self.hi
 }
+
+///|
+/// Constructs a finite, nonnegative angle for quantities such as a search radius.
+pub fn Angle::from_nonnegative_radians(
+  value : Double,
+) -> Result[Angle, S2Error] {
+  if !finite(value) {
+    Err(NonFinite)
+  } else if value < 0.0 {
+    Err(InvalidInterval)
+  } else {
+    Ok({ value, })
+  }
+}

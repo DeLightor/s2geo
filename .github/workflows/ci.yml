@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup MoonBit toolchain
-        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        uses: ./.github/actions/setup-moon
 
       - name: Print toolchain version
         run: moon version --all
@@ -34,6 +34,9 @@ jobs:
         run: |
           moon info
           git diff --exit-code
+
+      - name: Toolchain lock tests
+        run: python3 -B scripts/test_toolchain_pin.py
 
       - name: Secret and hygiene scan
         run: bash scripts/secret-scan.sh --working-tree
@@ -60,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup MoonBit toolchain
-        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        uses: ./.github/actions/setup-moon
 
       - name: Check (${{ matrix.target }})
         run: moon check --deny-warn --target ${{ matrix.target }}
@@ -79,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup MoonBit toolchain
-        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        uses: ./.github/actions/setup-moon
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -91,7 +94,17 @@ jobs:
         working-directory: tools/s2-oracle-go
         run: |
           go mod verify
-          go test -v ./...
+          go test -count=1 -v ./...
+
+      - name: Differential and attribution gates
+        run: |
+          python3 -B scripts/test_diff_gate.py
+          for tier in L1 L2 L3; do
+            python3 -B scripts/diff_gate.py --tier "$tier" --seed 20261212 --targets native,js,wasm-gc
+          done
+          bash scripts/matrix-verify.sh
+          python3 -B scripts/test_matrix_verify.py
+          bash scripts/verify-attribution.sh
 
   benchmark:
     name: Benchmark Smoke
@@ -101,10 +114,17 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup MoonBit toolchain
-        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        uses: ./.github/actions/setup-moon
 
-      - name: Run benchmarks (M0 scaffold check)
-        run: moon bench --target native
+      - name: Build benchmark and example packages
+        run: |
+          for target in native js wasm-gc; do
+            for package in benchmarks/micro benchmarks/covering-export examples/minimal; do
+              moon build "$package" --target "$target" --release
+            done
+          done
+          python3 -B scripts/render-svg-assets.py
+          git diff --exit-code docs/assets/
 
   package-gate:
     name: Package Allowlist & Metadata Gate
@@ -114,20 +134,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup MoonBit toolchain
-        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+        uses: ./.github/actions/setup-moon
 
-      - name: Check required metadata files
-        run: |
-          test -s LICENSE
-          test -s THIRD_PARTY.md
-          test -s README.md
-          test -s moon.mod
-
-      - name: Verify moon package file list excludes non-library assets
-        run: |
-          LIST="$(moon package --list)"
-          echo "$LIST"
-          if echo "$LIST" | grep -E '(^|/)(tools|scripts|\.github|toolchain\.lock|\.env|credentials\.json)'; then
-            echo "ERROR: Forbidden non-library asset found in moon package --list!"
-            exit 1
-          fi
+      - name: Verify package and clean consumer
+        run: bash scripts/verify-package-consumer.sh

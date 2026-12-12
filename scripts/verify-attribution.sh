@@ -2,9 +2,12 @@
 # Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 # Read-only verification of locked source digests and attribution headers.
 set -euo pipefail
+if [[ -n "${MOONBIT_COMP_ROOT:-}" && -f "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh" ]]; then
+  source "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh"
+fi
 cd "$(dirname "$0")/.."
-: "${GOMODCACHE:?source ops/toolchain-env.sh first}"
-: "${GOROOT:?source ops/toolchain-env.sh first}"
+export GOMODCACHE="${GOMODCACHE:-$(go env GOMODCACHE)}"
+export GOROOT="${GOROOT:-$(go env GOROOT)}"
 python3 -B - <<'PY'
 import hashlib
 import os

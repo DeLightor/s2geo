@@ -1,0 +1,8 @@
+# Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+name: Setup locked MoonBit
+description: Install and verify the repository's pinned MoonBit toolchain
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 -B "$GITHUB_ACTION_PATH/setup.py"

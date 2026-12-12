@@ -36,7 +36,9 @@ def polygon_parts(vertices, left, right):
         p = [(x + shift, y) for x, y in points]
         p = clip(clip(p, left, True), right, False)
         if len(p) >= 3:
-            parts.append(p)
+            area2 = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))
+            if abs(area2) > 2e-9:
+                parts.append(p)
     return parts
 
 

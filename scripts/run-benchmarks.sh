@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 set -euo pipefail
-source "${MOONBIT_COMP_ROOT:?source ops/toolchain-env.sh first}/ops/toolchain-env.sh"
+if [[ -n "${MOONBIT_COMP_ROOT:-}" && -f "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh" ]]; then
+  source "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh"
+fi
 cd "$(dirname "$0")/.."
 moon build --target native --release
 moon build --target js --release
 moon build --target wasm-gc --release
-(cd tools/s2-oracle-go && go build -o "$MOONBIT_COMP_ROOT/.tmp/m5-go-bench" ./cmd/bench)
+bench_dir=$(mktemp -d "${TMPDIR:-/tmp}/s2geo-bench.XXXXXXXX")
+trap 'rm -rf "$bench_dir"' EXIT
+export S2GEO_BENCH_DIR="$bench_dir"
+(cd tools/s2-oracle-go && go build -o "$bench_dir/go-bench" ./cmd/bench)
 python3 -B - <<'PY'
 import gzip
 import os
@@ -18,7 +23,7 @@ import time
 
 root = Path.cwd()
 exe = root/'_build/native/release/build/benchmarks/micro/micro.exe'
-goexe = Path(os.environ['MOONBIT_COMP_ROOT'])/'.tmp/m5-go-bench'
+goexe = Path(os.environ['S2GEO_BENCH_DIR'])/'go-bench'
 print('Core commit:', subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
 print(subprocess.check_output(['moon','version','--all'],text=True).strip())
 print(subprocess.check_output(['go','version'],text=True).strip())

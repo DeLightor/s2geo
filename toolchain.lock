@@ -1,25 +1,36 @@
-# Pinned Toolchain Lock (M0 Verified)
-# All paths are omitted intentionally to keep this repository portable and free of local machine paths.
-
-host_platform = "darwin-arm64"
-locked_at = "2026-12-12T09:13:00+08:00"
-
+# Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+# Immutable official archives; hashes are SHA-256 of the downloaded archive.
 [moonbit]
+compiler_tag = "1.0.0-rc2+ca74ebe6d"
 moon_version = "moon 0.1.20261207 (454d7df 2026-12-07)"
 moonc_version = "moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)"
 moonrun_version = "moonrun 0.1.20261207 (454d7df 2026-12-07)"
 manifest_format = "moon.mod / moon.pkg"
 
 [moonbit.archives.darwin_aarch64]
-binary_url = "https://cli.moonbitlang.com/binaries/latest/moonbit-darwin-aarch64.tar.gz"
-binary_bytes = 93714025
-binary_sha256 = "2f7c2a55efc04d699ac09421437615aced85bdd404561689cb7f465d597ce0b5"
-core_url = "https://cli.moonbitlang.com/cores/core-latest.tar.gz"
-core_bytes = 2971498
-core_sha256 = "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64"
+url = "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-darwin-aarch64.tar.gz"
+bytes = 93714025
+sha256 = "2f7c2a55efc04d699ac09421437615aced85bdd404561689cb7f465d597ce0b5"
+
+[moonbit.archives.linux_x86_64]
+url = "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-linux-x86_64.tar.gz"
+bytes = 103437072
+sha256 = "bfc70b6806cc3f4bee8a15ef5ead4b74f152982801168cee663de4cc77d2d4ca"
+
+[moonbit.archives.core]
+url = "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz"
+bytes = 2971498
+sha256 = "34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64"
 
 [go]
-go_version = "go1.27.5 darwin/arm64"
-archive_url = "https://go.dev/dl/go1.27.5.darwin-arm64.tar.gz"
-archive_bytes = 68324942
-archive_sha256 = "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
+go_version = "go1.27.5"
+
+[go.archives.darwin_arm64]
+url = "https://go.dev/dl/go1.27.5.darwin-arm64.tar.gz"
+bytes = 68324942
+sha256 = "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
+
+[go.archives.linux_amd64]
+url = "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz"
+bytes = 70771336
+sha256 = "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"

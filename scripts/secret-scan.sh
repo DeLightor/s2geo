@@ -48,7 +48,7 @@ fi
 # 3. Git local author/email smart-quote check (curly quotes break GitHub attribution)
 GIT_NAME="$(git config user.name || true)"
 GIT_EMAIL="$(git config user.email || true)"
-if [ -z "$GIT_NAME" ] || [ -z "$GIT_EMAIL" ]; then
+if [ "$MODE" = "--pre-push" ] && { [ -z "$GIT_NAME" ] || [ -z "$GIT_EMAIL" ]; }; then
   echo "[FAIL] git user.name or user.email is unset in this repository."
   FAIL=1
 fi

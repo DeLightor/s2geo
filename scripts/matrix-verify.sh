@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 set -euo pipefail
-source "${MOONBIT_COMP_ROOT:?source ops/toolchain-env.sh first}/ops/toolchain-env.sh"
+if [[ -n "${MOONBIT_COMP_ROOT:-}" && -f "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh" ]]; then
+  source "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh"
+fi
 cd "$(dirname "$0")/.."
 packages=(examples/minimal examples/scenarios/s1_viewport_dateline examples/scenarios/s2_cap_radius_search examples/scenarios/s3_multi_res_rollup)
 for package in "${packages[@]}"; do

@@ -36,12 +36,12 @@ EOF
 cat > "$work/consumer/moon.mod" <<'EOF'
 name = "local/consumer"
 import {
-  "delightor/s2geo@0.1.0",
+  "DeLightor/s2geo@0.1.0",
 }
 EOF
 cat > "$work/consumer/moon.pkg" <<'EOF'
 import {
-  "delightor/s2geo",
+  "DeLightor/s2geo",
 } for "test"
 EOF
 cat > "$work/consumer/consumer_test.mbt" <<'EOF'

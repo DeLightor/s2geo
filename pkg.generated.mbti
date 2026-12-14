@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "delightor/s2geo"
+package "DeLightor/s2geo"
 
 import {
   "moonbitlang/core/debug",

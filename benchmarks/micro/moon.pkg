@@ -1,5 +1,5 @@
 import {
-  "delightor/s2geo",
+  "DeLightor/s2geo",
   "moonbitlang/core/env",
 }
 

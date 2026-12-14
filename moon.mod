@@ -1,4 +1,4 @@
-name = "delightor/s2geo"
+name = "DeLightor/s2geo"
 
 version = "0.1.0"
 

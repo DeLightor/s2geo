@@ -1,6 +1,6 @@
 import {
-  "delightor/s2geo",
-  "delightor/s2geo/examples/scenarios/common",
+  "DeLightor/s2geo",
+  "DeLightor/s2geo/examples/scenarios/common",
   "moonbitlang/core/env",
   "moonbitlang/core/math",
 }

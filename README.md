@@ -9,9 +9,33 @@ Pure MoonBit spherical cell indexing and bounded region coverings, based on the 
 
 These static diagrams come from actual `s2geo` covering cell vertices; their renderer is `scripts/render-svg-assets.py`. The edges are shown as straight segments in an equirectangular projection. The date-line cells are split and closed at ±180°.
 
+## Installation
+
+The library is published on [mooncakes.io](https://mooncakes.io/docs/#/DeLightor/s2geo). Add it to an existing MoonBit module:
+
+```sh
+moon add DeLightor/s2geo
+```
+
+That records the dependency in `moon.mod`:
+
+```moonbit
+import {
+  "DeLightor/s2geo@0.1.0",
+}
+```
+
+Then import it from the package that uses it (`moon.pkg`):
+
+```moonbit
+import {
+  "DeLightor/s2geo",
+}
+```
+
 ## Start in 60 seconds
 
-With MoonBit installed, run the included example:
+Either add the dependency as shown above, or run the included example from a source checkout:
 
 ```sh
 moon run examples/minimal --target native

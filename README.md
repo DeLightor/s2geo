@@ -10,7 +10,7 @@ Pure MoonBit spherical cell indexing and bounded region coverings, based on the 
 
 ## Installation
 
-Version **0.1.0** is published on [mooncakes.io](https://mooncakes.io/docs/#/DeLightor/s2geo) and contains the core library for native, JavaScript and Wasm-GC. The current source checkout also contains subsequent optimizations, examples, the offline comparison map and verification scripts; these are not all part of the published package. Add the published version to an existing MoonBit module:
+Version **0.2.0** is published on [mooncakes.io](https://mooncakes.io/docs/#/DeLightor/s2geo) and contains the core library for native, JavaScript and Wasm-GC, including the nearby-search optimization and `LatLngRect::from_degrees` added after 0.1.0. Examples, the offline comparison map, benchmarks and verification scripts live in the source repository and are not part of the published package. Add the published version to an existing MoonBit module:
 
 ```sh
 moon add DeLightor/s2geo
@@ -20,7 +20,7 @@ That records the dependency in `moon.mod`:
 
 ```moonbit
 import {
-  "DeLightor/s2geo@0.1.0",
+  "DeLightor/s2geo@0.2.0",
 }
 ```
 
@@ -68,8 +68,6 @@ let neighbors = parent.edge_neighbors()
 
 For a rectangle crossing the date line, the western longitude exceeds the
 eastern longitude. Coverings are conservative candidates:
-
-Source checkout only — `LatLngRect::from_degrees` is not in 0.1.0.
 
 ```moonbit
 let rect = @s2geo.LatLngRect::from_degrees(-22.0, 170.0, -10.0, -170.0).unwrap()

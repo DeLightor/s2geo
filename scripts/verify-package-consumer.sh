@@ -36,7 +36,7 @@ EOF
 cat > "$work/consumer/moon.mod" <<'EOF'
 name = "local/consumer"
 import {
-  "DeLightor/s2geo@0.1.0",
+  "DeLightor/s2geo@0.2.0",
 }
 EOF
 cat > "$work/consumer/moon.pkg" <<'EOF'

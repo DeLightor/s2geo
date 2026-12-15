@@ -52,7 +52,9 @@ for entry in entries:
             errors.append(f'{local}: missing Go attribution')
         if not name.startswith('go1.27.5:') and entry['local'] != 'coverer.mbt' and 'Google Inc.' not in header:
             errors.append(f'{local}: missing Google attribution')
-for path in sorted(root.glob('*.mbt')):
+source_paths = (list(root.glob('*.mbt')) + list((root / 'benchmarks/m8').rglob('*.mbt'))
+                + list((root / 'examples/map-demo').rglob('*.mbt')))
+for path in sorted(source_paths):
     if path.name in ('s2_diff_generated_test.mbt', 's2_gate_selfcheck_test.mbt'):
         continue
     header = '\n'.join(path.read_text().splitlines()[:6])

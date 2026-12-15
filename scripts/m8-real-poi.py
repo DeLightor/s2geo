@@ -118,9 +118,12 @@ def main():
     }
     results = {name: [] for name in executables}
     print("© OpenStreetMap contributors (ODbL 1.0)")
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO, text=True)
-    print("commit", commit, "working_tree_dirty", bool(dirty))
+    if (REPO / ".git").exists():
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO, text=True))
+    else:
+        commit, dirty = "unknown", None
+    print("commit", commit, "working_tree_dirty", dirty)
     print("toolchain_lock_sha256", hashlib.sha256((REPO / "toolchain.lock").read_bytes()).hexdigest())
     print("go_s2_commit 060cd74ed0c3091d6976a8b79cdc9b7313294aa4")
     print("dataset", DATA_SHA, "query_set", QUERY_SHA, "truth", TRUTH_SHA)
@@ -224,7 +227,7 @@ def main():
             print("rss", name, rss[name], "bytes", rss[name] / (1024 * 1024), "MiB", flush=True)
     for name, runs in results.items():
         print("summary", name, "build_us", summary([x["build_us"] for x in runs]), "qps", summary([x["queries"]["all"]["qps"] for x in runs]), flush=True)
-    (args.output / "results.json").write_text(json.dumps({"commit": commit, "working_tree_dirty": bool(dirty), "dataset_sha256": DATA_SHA, "query_sha256": QUERY_SHA, "truth_sha256": TRUTH_SHA, "load_ms": load_ms, "peak_rss_bytes": rss, "results": results}, indent=2) + "\n")
+    (args.output / "results.json").write_text(json.dumps({"commit": commit, "working_tree_dirty": dirty, "dataset_sha256": DATA_SHA, "query_sha256": QUERY_SHA, "truth_sha256": TRUTH_SHA, "load_ms": load_ms, "peak_rss_bytes": rss, "results": results}, indent=2) + "\n")
 
 
 if __name__ == "__main__":

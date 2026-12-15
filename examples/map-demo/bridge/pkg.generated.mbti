@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "DeLightor/s2geo/examples/map-demo/bridge"
+
+// Values
+pub fn point(Double, Double, Int32) -> String
+
+pub fn radius_search(Double, Double, Double, Int32, Int32, Int32) -> String
+
+pub fn rectangle(Double, Double, Double, Double, Int32, Int32, Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,184 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+import { point, rectangle, radius_search } from "../../_build/map-demo/bridge.mjs";
+
+const $ = id => document.getElementById(id);
+const svgNS = "http://www.w3.org/2000/svg";
+const state = { lat: 0, lng: 0, mode: "cell" };
+const styles = {
+  land: { fill: "#e5ebd9", stroke: "#91b2a4", "stroke-width": "1.3" },
+  selected: { fill: "#e5925b", "fill-opacity": ".36", stroke: "#ba4e27", "stroke-width": "1.7" },
+  neighbor: { fill: "#94ada0", "fill-opacity": ".24", stroke: "#6b857d", "stroke-width": ".9" },
+  cover: { fill: "#087b75", "fill-opacity": ".14", stroke: "#007d76", "stroke-width": "1.4" },
+  viewport: { fill: "none", stroke: "#cf693d", "stroke-width": "2", "stroke-dasharray": "6 4" },
+  circle: { fill: "#397fa5", "fill-opacity": ".09", stroke: "#2e7095", "stroke-width": "2" },
+};
+// Hand-drawn, intentionally schematic shapes; not derived from a map dataset.
+const coasts = [
+  [[-168,70],[-145,71],[-130,60],[-124,49],[-115,32],[-100,25],[-81,27],[-80,34],[-66,45],[-60,57],[-85,72],[-115,75]],
+  [[-82,12],[-70,9],[-51,5],[-35,-8],[-48,-27],[-55,-55],[-72,-48],[-78,-25]],
+  [[-58,82],[-22,80],[-18,70],[-41,59],[-52,63]],
+  [[-12,36],[-10,56],[5,71],[36,71],[54,60],[85,72],[145,67],[172,60],[150,46],[120,31],[103,8],[80,8],[64,25],[43,30],[27,40],[12,37]],
+  [[-17,36],[11,37],[33,30],[48,12],[42,-12],[29,-35],[15,-35],[-2,-7],[-17,14]],
+  [[113,-11],[154,-10],[155,-28],[134,-39],[115,-33]],
+  [[-180,-73],[-120,-71],[-60,-75],[0,-71],[60,-74],[120,-71],[180,-73],[180,-90],[-180,-90]],
+];
+
+function node(name, attrs = {}, parent = $("map")) {
+  const el = document.createElementNS(svgNS, name);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  parent.appendChild(el);
+  return el;
+}
+function xy(lng, lat) { return [(lng + 180) * 1000 / 360, (90 - lat) * 500 / 180]; }
+function unwrap(points) {
+  const out = [];
+  for (const [lng, lat] of points) {
+    let x = lng;
+    if (out.length) {
+      while (x - out[out.length - 1][0] > 180) x -= 360;
+      while (x - out[out.length - 1][0] < -180) x += 360;
+    }
+    out.push([x, lat]);
+  }
+  return out;
+}
+function clip(points, boundary, lower) {
+  if (!points.length) return [];
+  const result = [];
+  let previous = points[points.length - 1];
+  let prevIn = lower ? previous[0] >= boundary : previous[0] <= boundary;
+  for (const current of points) {
+    const inside = lower ? current[0] >= boundary : current[0] <= boundary;
+    if (inside !== prevIn) {
+      const t = (boundary - previous[0]) / (current[0] - previous[0]);
+      result.push([boundary, previous[1] + t * (current[1] - previous[1])]);
+    }
+    if (inside) result.push(current);
+    previous = current; prevIn = inside;
+  }
+  return result;
+}
+function polygon(points, style) {
+  const unwrapped = unwrap(points);
+  for (const shift of [-720, -360, 0, 360, 720]) {
+    const moved = unwrapped.map(([x, y]) => [x + shift, y]);
+    const piece = clip(clip(moved, -180, true), 180, false);
+    if (piece.length < 3) continue;
+    const coords = piece.map(([lng, lat]) => xy(lng, lat).join(",")).join(" ");
+    node("polygon", { points: coords, ...style, "vector-effect": "non-scaling-stroke" });
+  }
+}
+function cell(cellData, style) {
+  polygon(cellData.vertices.map(([lat, lng]) => [lng, lat]), style);
+}
+function cross(lng, lat) {
+  const [x, y] = xy(lng, lat);
+  node("circle", { cx: x, cy: y, r: 6, fill: "#f8f6e9", stroke: "#b44b2b", "stroke-width": "2" });
+  node("path", { d: `M${x-9},${y}h18 M${x},${y-9}v18`, stroke: "#b44b2b", "stroke-width": "1" });
+}
+function background() {
+  const map = $("map"); map.replaceChildren();
+  node("rect", { x: 0, y: 0, width: 1000, height: 500, fill: "#c9e2d8" });
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const [, y] = xy(0, lat); node("path", { d: `M0,${y}H1000`, stroke: "#a8c8bc", "stroke-width": ".7" });
+  }
+  for (let lng = -150; lng <= 150; lng += 30) {
+    const [x] = xy(lng, 0); node("path", { d: `M${x},0V500`, stroke: "#a8c8bc", "stroke-width": ".7" });
+  }
+  for (const shape of coasts) polygon(shape, styles.land);
+  for (const lng of [-180, -120, -60, 0, 60, 120, 180]) {
+    const [x] = xy(lng, 0); const t = node("text", { x: Math.max(4, Math.min(x + 4, 975)), y: 491, fill: "#64867a", "font-family": "monospace", "font-size": "9" }); t.textContent = `${lng}°`;
+  }
+}
+function metric(label, value, large = false) {
+  const row = document.createElement("div"); row.className = "metric";
+  const key = document.createElement("span"); key.className = "metric-label"; key.textContent = label;
+  const val = document.createElement("strong"); if (large) val.className = "big"; val.textContent = String(value);
+  row.append(key, val); $("results").appendChild(row);
+}
+function tokens(label, values) {
+  const title = document.createElement("div"); title.className = "token-label"; title.textContent = label;
+  const list = document.createElement("div"); list.className = "tokens"; list.textContent = values.join(" · ") || "—";
+  $("results").append(title, list);
+}
+function circlePoints(lat, lng, radius) {
+  const p = Math.PI / 180, angular = radius / 6371010, phi = lat * p, lambda = lng * p;
+  return Array.from({ length: 96 }, (_, i) => {
+    const bearing = 2 * Math.PI * i / 96;
+    const destLat = Math.asin(Math.sin(phi) * Math.cos(angular) + Math.cos(phi) * Math.sin(angular) * Math.cos(bearing));
+    const destLon = lambda + Math.atan2(Math.sin(bearing) * Math.sin(angular) * Math.cos(phi), Math.cos(angular) - Math.sin(phi) * Math.sin(destLat));
+    return [((destLon / p + 540) % 360) - 180, destLat / p];
+  });
+}
+function readNumber(id) { return Number($(id).value); }
+function render() {
+  $("selected-lat").textContent = `${state.lat.toFixed(5)}°`;
+  $("selected-lng").textContent = `${state.lng.toFixed(5)}°`;
+  const level = readNumber("level"), min = readNumber("min-level"), max = readNumber("max-level"), limit = readNumber("max-cells");
+  $("level-value").textContent = String(level).padStart(2, "0");
+  $("results").replaceChildren(); $("error").hidden = true; background();
+  try {
+    if (![level, min, max, limit].every(Number.isInteger) || min < 0 || max > 30 || min > max || limit < 1 || limit > 64) throw Error("Choose valid cover levels (0–30) and 1–64 cells.");
+    const selected = JSON.parse(point(state.lat, state.lng, level));
+    if (selected.error) throw Error(selected.error);
+    if (state.mode === "cell") {
+      for (const neighbor of selected.neighbors) cell(neighbor, styles.neighbor);
+      cell(selected.parent, styles.selected);
+      metric("LEAF CELL ID", selected.leaf.hex);
+      metric("LEAF TOKEN", selected.leaf.token);
+      metric("FACE / LEAF LEVEL", `${selected.leaf.face} / ${selected.leaf.level}`);
+      metric("PARENT TOKEN", selected.parent.token);
+      metric("PARENT LEVEL", selected.parent.level, true);
+      tokens("FOUR EDGE NEIGHBORS", selected.neighbors.map(n => n.token));
+    } else if (state.mode === "viewport") {
+      const south = readNumber("south"), west = readNumber("west"), north = readNumber("north"), east = readNumber("east");
+      const result = JSON.parse(rectangle(south, west, north, east, min, max, limit));
+      if (result.error) throw Error(result.error);
+      for (const c of result.cells) cell(c, styles.cover);
+      const eastUnwrapped = west > east ? east + 360 : east;
+      polygon([[west,south],[eastUnwrapped,south],[eastUnwrapped,north],[west,north]], styles.viewport);
+      metric("COVERING CELLS", result.cells.length, true);
+      metric("BOUNDS VALID", result.valid ? "YES" : "NO");
+      metric("DATE LINE", result.crosses_dateline ? "CROSSED" : "NOT CROSSED");
+      metric("LEVEL RANGE", `${min}–${max}`);
+      tokens("COVER CELL TOKENS", result.cells.map(c => c.token));
+    } else {
+      const radius = readNumber("radius");
+      const result = JSON.parse(radius_search(state.lat, state.lng, radius, min, max, limit));
+      if (result.error) throw Error(result.error);
+      for (const c of result.cells) cell(c, styles.cover);
+      polygon(circlePoints(state.lat, state.lng, radius), styles.circle);
+      for (const p of result.points) {
+        const [x,y] = xy(p.lng,p.lat);
+        node("circle", { cx:x, cy:y, r:p.hit ? 4.5 : 3, fill:p.hit ? "#00796a" : p.candidate ? "#df9235" : "#6b8182", stroke:"#f5f4ea", "stroke-width":"1" });
+      }
+      metric("COVERING CELLS", result.cells.length, true);
+      metric("CANDIDATE POINTS", result.candidates);
+      metric("FALSE POSITIVES", result.false_positives);
+      metric("EXACT HITS", result.hits);
+      metric("MISSED BY COVER", result.missed);
+      tokens("COVER CELL TOKENS", result.cells.map(c => c.token));
+    }
+    cross(state.lng, state.lat); $("result-badge").textContent = "COMPUTED";
+  } catch (error) {
+    $("error").hidden = false; $("error").textContent = error.message; $("result-badge").textContent = "CHECK INPUT";
+    cross(state.lng, state.lat);
+  }
+}
+function mapPosition(event) {
+  const rect = $("map").getBoundingClientRect();
+  return { lng: Math.max(-180, Math.min(180, (event.clientX - rect.left) / rect.width * 360 - 180)), lat: Math.max(-90, Math.min(90, 90 - (event.clientY - rect.top) / rect.height * 180)) };
+}
+$("map").addEventListener("pointermove", event => { const p = mapPosition(event); $("hover").textContent = `${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; });
+$("map").addEventListener("click", event => { Object.assign(state, mapPosition(event)); render(); });
+$("reset-point").addEventListener("click", () => { state.lat = 0; state.lng = 0; render(); });
+for (const button of document.querySelectorAll("[data-mode]")) button.addEventListener("click", () => {
+  state.mode = button.dataset.mode;
+  for (const other of document.querySelectorAll("[data-mode]")) other.classList.toggle("active", other === button);
+  $("viewport-controls").hidden = state.mode !== "viewport";
+  $("radius-controls").hidden = state.mode !== "radius";
+  render();
+});
+for (const id of ["level","min-level","max-level","max-cells","south","west","north","east","radius"]) $(id).addEventListener("input", render);
+$("dateline").addEventListener("click", () => { $("south").value = -22; $("west").value = 170; $("north").value = -10; $("east").value = -170; render(); });
+render();

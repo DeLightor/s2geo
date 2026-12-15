@@ -53,7 +53,54 @@ let coverer = @s2geo.RegionCoverer::new(opts, @s2geo.CoverageBudget::default())
 let covering = coverer.cover_rect(rect).unwrap()
 ```
 
-From a full source checkout with MoonBit, Python 3 and Go available, `bash scripts/matrix-verify.sh` runs the minimal example and all three scenario gates. The competition's locked toolchain requires sourcing its `ops/toolchain-env.sh` first. The examples and verification scripts are excluded from the published package.
+From a source checkout with MoonBit, Python 3 and Go on `PATH`, `bash scripts/matrix-verify.sh` runs the minimal example and all three scenario gates. Examples and verification scripts are excluded from the published package.
+
+## Common tasks
+
+Encode a point and inspect its parent and four edge neighbors:
+
+```moonbit
+let ll = @s2geo.LatLng::from_degrees(31.23, 121.47).unwrap()
+let leaf = @s2geo.CellId::from_lat_lng(ll)
+let parent = leaf.parent(12).unwrap()
+let token = parent.to_token()
+let neighbors = parent.edge_neighbors()
+```
+
+For a rectangle crossing the date line, the western longitude exceeds the
+eastern longitude. Coverings are conservative candidates:
+
+```moonbit
+let rect = @s2geo.LatLngRect::from_degrees(-22.0, 170.0, -10.0, -170.0).unwrap()
+let opts = @s2geo.CoverOptions::new(0, 10, 1, 12).unwrap()
+let coverer = @s2geo.RegionCoverer::new(opts, @s2geo.CoverageBudget::default())
+let cells = coverer.cover_rect(rect).unwrap().cell_ids()
+```
+
+For a radius search, construct a unit `Point3` for the center and use
+`Cap::from_center_angle(center, Angle::from_nonnegative_radians(radius_m /
+6371010.0).unwrap())`, then call `coverer.cover_cap(cap)`. Use the covering
+cell ranges to find candidate points and apply your exact spherical distance
+predicate to each candidate, including the boundary. A complete working
+example is in the map bridge below.
+
+## Offline interactive map
+
+With MoonBit, Node.js and Python 3 installed, run from the checkout root:
+
+```sh
+bash scripts/build-map-demo.sh
+node examples/map-demo/smoke.mjs
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:8000/examples/map-demo/`. The build produces the actual
+MoonBit JS bridge under ignored `_build/`; the smoke test loads that same
+module. Click the schematic world map to inspect a leaf, parent and edge
+neighbors; change the level or covering settings; choose **Viewport** and its
+Fiji preset for a date-line crossing; or select **Radius** to see candidate
+and exact-hit synthetic points. All data is deterministic and synthetic, with
+no external tiles, CDN or network dependency. Stop the server with Ctrl-C.
 
 ## What it does
 
@@ -65,11 +112,11 @@ From a full source checkout with MoonBit, Python 3 and Go available, `bash scrip
 
 ## Evidence and measurements
 
-Current test state ([CI](.github/workflows/ci.yml), run on every push): **9 jobs green** — hygiene/format/API snapshot/secret scan, the Go-oracle differential harness, six `Verify` jobs (native / js / wasm-gc × Linux and macOS), benchmark smoke, and the package-allowlist gate.
+The [CI workflow](.github/workflows/ci.yml) configures nine jobs: one hygiene-and-api job, five Verify jobs (Linux native, JS and Wasm-GC; macOS native and Wasm-GC), one diff-and-fuzz-go job, one benchmark job, and one package-gate job.
 
-The differential gate is bit-exact against the pinned Go reference and **architecture-independent**: for each input it asks the reference for the leaf CellID at `lat/lng ± 1 ULP`, and where the reference flips its own answer inside a rounding step (the recorded cube-face-corner inputs, 59–63 of 1000 depending on architecture) the leaf is checked as membership of the reference cell or its level-30 neighbours; the other 917 points and the three encoding opcodes are asserted exactly. Measured 1000/1000 on both an arm64 and an amd64 oracle.
+The differential gate compares against the pinned Go reference. For L1, it identifies reference-unstable inputs by asking the oracle for neighboring latitude/longitude values at ±1 ULP. Stable cases and the encoding opcodes are checked exactly; unstable leaf IDs must match the reference cell or a level-30 neighbor, and leaf-derived opcodes are skipped for those cases. The count depends on the oracle platform and is reported by the gate. Reproduce it with `python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc`.
 
-[The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` after sourcing the toolchain to reproduce them.
+[The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` with the required toolchain on `PATH` to reproduce them. The [real POI benchmark](docs/real-poi-benchmark.md) uses external ODbL data and explains the separately supplied inputs.
 
 ## Choosing a grid
 

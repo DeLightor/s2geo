@@ -1,0 +1,7 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+import {
+  "DeLightor/s2geo",
+  "moonbitlang/core/math",
+}
+
+pkgtype(kind: "foreign_library")

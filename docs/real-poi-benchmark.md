@@ -36,8 +36,9 @@ truth, and both candidate-stage and final missed counts were zero. An
 independent Python brute-force calculation checked all reference result
 hashes and min/max distances. A separate diagnostic pass compared every
 evaluated distance with the independent calculation: the largest absolute
-error was `1.379e-9 m` (brute), `1.342e-9 m` (Go), and `6.804e-10 m`
-(MoonBit), below the required `1e-6 m`.
+error was `1.379e-9 m` (brute), `1.342e-9 m` (Go), and `6.803e-10 m`
+(MoonBit), below the required `1e-6 m`. The subsequent `final-71161c6/`
+run at the then-current clean HEAD also matched all 30 queries with zero misses.
 
 ## Measurements
 
@@ -97,21 +98,21 @@ coverer optimization; the different valid coverings do different work.
 
 ## Reproduction
 
-Set `MOONBIT_COMP_ROOT` to the workspace root containing `ops/` and `.tmp/`,
-then run from the repository with the locked toolchain installed:
+Install MoonBit, Go, and Python 3 on `PATH`. Supply the hash-locked dataset,
+query set, and reference truth separately, and choose a fresh output directory
+outside the checkout. For example, set `DATASET`, `QUERY_SET`, `TRUTH`, and
+`RESULTS` to your local paths, then run:
 
 ```sh
-source "$MOONBIT_COMP_ROOT/ops/toolchain-env.sh"
-mkdir -p "$MOONBIT_COMP_ROOT/.tmp/m8"
+mkdir -p _build/m8
 moon build --target native --release
-(cd tools/s2-oracle-go && go build -o "$MOONBIT_COMP_ROOT/.tmp/m8/go-m8" ./cmd/m8)
-python3 -B scripts/m8-real-poi.py --repeats 30 --rss
+(cd tools/s2-oracle-go && go build -o ../../_build/m8/go-m8 ./cmd/m8)
+python3 -B scripts/m8-real-poi.py --dataset "$DATASET" --query-set "$QUERY_SET" \
+  --truth "$TRUTH" --go _build/m8/go-m8 --output "$RESULTS" --repeats 30 --rss
 ```
 
-`--dataset`, `--query-set`, and `--truth` select external inputs; their hashes
-and count must match the fixed snapshot. `--cover-cells` and
-`--compare-cells` select the two interleaved coverage limits. The driver
-requires a fresh output directory under the workspace root and preserves every
-per-query latency and diagnostic record there. In the original run these were
-stored under `ops/m8-real-poi-evidence/bench-results/final-5a6f208/`, with
-the sampling trace and run log under the workspace's `logs/` directory.
+The driver checks all three hashes and the point count; it does not substitute
+synthetic data. `--cover-cells` and `--compare-cells` select the interleaved
+coverage limits. The fresh output directory must be outside the checkout and
+inside its enclosing project root; it preserves per-query latency and
+diagnostic records. `--rss` uses macOS `/usr/bin/time -l`.

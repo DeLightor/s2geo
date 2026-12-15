@@ -4,7 +4,7 @@
 - **MoonBit:** `moon 0.1.20261207 (454d7df 2026-12-07)`, `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)`, `moonrun 0.1.20261207 (454d7df 2026-12-07)` (`moon version --all`).
 - **Go:** `go version go1.27.5 darwin/arm64`; `golang/geo` pinned to `060cd74ed0c3091d6976a8b79cdc9b7313294aa4`.
 - **Host:** Apple M5, 16 GiB RAM, macOS 27.2 arm64; measured 2026-12-12 on one local machine.
-- **Reproduce from the repository checkout:** source your locked toolchain environment, then run `bash scripts/run-benchmarks.sh`. The competition workspace provides `ops/toolchain-env.sh` outside the repository. The script builds the native, JS and Wasm-GC release targets and the pinned Go reference; it prints all measurements and checksums.
+- **Reproduce from the repository checkout:** install the specified MoonBit and Go versions on `PATH`, then run `bash scripts/run-benchmarks.sh`. The script builds the native, JS and Wasm-GC release targets and the pinned Go reference; it prints all measurements and checksums.
 
 ## Microbenchmarks
 

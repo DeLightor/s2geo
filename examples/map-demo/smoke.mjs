@@ -1,0 +1,31 @@
+// Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+import assert from "node:assert/strict";
+import { point, rectangle, radius_search } from "../../_build/map-demo/bridge.mjs";
+
+const p = JSON.parse(point(0, 0, 8));
+assert.ok(p.leaf);
+assert.equal(p.leaf.token, "1000000000000001");
+assert.equal(p.parent.level, 8);
+assert.equal(p.neighbors.length, 4);
+assert.equal(p.parent.vertices.length, 4);
+assert.equal(JSON.parse(point(0, 0, 12)).parent.level, 12);
+assert.equal(JSON.parse(point(0, 0, 0)).parent.level, 0);
+assert.equal(JSON.parse(point(0, 0, 30)).parent.level, 30);
+assert.ok(JSON.parse(point(91, 0, 8)).error);
+assert.ok(JSON.parse(point(0, 0, 31)).error);
+const rect = JSON.parse(rectangle(-20, 170, 20, -170, 0, 8, 12));
+assert.equal(rect.valid, true);
+assert.equal(rect.crosses_dateline, true);
+assert.ok(rect.cells.length > 0);
+assert.ok(JSON.parse(rectangle(20, 170, -20, -170, 0, 8, 12)).error);
+const cap = JSON.parse(radius_search(0, 0, 5000, 0, 15, 12));
+assert.equal(cap.valid, true);
+assert.ok(cap.cells.length > 0);
+assert.ok(cap.points.some(x => x.hit && x.lat === 0 && x.lng === 0));
+assert.ok(cap.points.every(x => !x.hit || x.candidate));
+assert.equal(cap.missed, 0);
+const fiji = JSON.parse(radius_search(-17, 179.8, 50000, 0, 15, 12));
+assert.equal(fiji.missed, 0);
+assert.ok(fiji.points.some(x => x.hit && x.lng < -179));
+assert.ok(JSON.parse(radius_search(0, 0, -1, 0, 15, 12)).error);
+console.log("PASS: compiled s2geo JS point, level, dateline and radius search");

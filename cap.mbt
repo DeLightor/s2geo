@@ -260,12 +260,19 @@ fn Cap::complement(self : Cap) -> Cap {
 fn Cap::intersects_cell_interior(
   self : Cap,
   cell : Cell,
-  vertices : Array[Point3],
+  ulo : Double,
+  uhi : Double,
+  vlo : Double,
+  vhi : Double,
+  a : Point3,
+  b : Point3,
+  c : Point3,
+  d : Point3,
 ) -> Bool {
   if self.chord >= 2.0 || self.is_empty() {
     return false
   }
-  if cell.contains_point(self.center_point) {
+  if cell.contains_point_with_bounds(self.center_point, ulo, uhi, vlo, vhi) {
     return true
   }
   let sin2 = self.chord * (1.0 - 0.25 * self.chord)
@@ -275,7 +282,7 @@ fn Cap::intersects_cell_interior(
   // for that normalization error as well as arithmetic rounding.
   let center_error = (center_norm2 - 1.0).abs()
   for index in 0..<4 {
-    let edge = cell.edge(index)
+    let edge = cell.edge_with_bounds(index, ulo, uhi, vlo, vhi)
     let dot = cell_vec_dot(self.center_point, edge)
     if dot > 0.0 {
       continue
@@ -288,8 +295,14 @@ fn Cap::intersects_cell_interior(
     let direction = cell_vec_cross(edge, self.center_point)
     // Use the operands' scale: the cross product itself may nearly cancel.
     let dir_eps = 32.0 * unit_roundoff * scale
-    if cell_vec_dot(direction, vertices[index]) <= dir_eps &&
-      cell_vec_dot(direction, vertices[(index + 1) & 3]) >= -dir_eps {
+    let (first, second) = match index {
+      0 => (a, b)
+      1 => (b, c)
+      2 => (c, d)
+      _ => (d, a)
+    }
+    if cell_vec_dot(direction, first) <= dir_eps &&
+      cell_vec_dot(direction, second) >= -dir_eps {
       return true
     }
   }
@@ -298,13 +311,28 @@ fn Cap::intersects_cell_interior(
 
 ///|
 pub fn Cap::contains_cell(self : Cap, cell : Cell) -> Bool {
-  let vertices = cell.vertices()
-  for vertex in vertices {
-    if !self.contains_point(vertex) {
-      return false
-    }
+  let (ulo, uhi, vlo, vhi) = cell.uv_bounds()
+  let face = cell.face()
+  let a = cell_normalize(cell_face_point(face, ulo, vlo))
+  let b = cell_normalize(cell_face_point(face, uhi, vlo))
+  let c = cell_normalize(cell_face_point(face, uhi, vhi))
+  let d = cell_normalize(cell_face_point(face, ulo, vhi))
+  if !self.contains_point(a) ||
+    !self.contains_point(b) ||
+    !self.contains_point(c) ||
+    !self.contains_point(d) {
+    return false
   }
-  !self.complement().intersects_cell_interior(cell, vertices)
+  !self
+  .complement()
+  .intersects_cell_interior(cell, ulo, uhi, vlo, vhi, a, b, c, d)
+}
+
+///|
+fn Cap::may_contain_vertex(self : Cap, vertex : Point3) -> Bool {
+  let distance = cap_chord_distance(self.center_point, vertex)
+  let scale = if distance > self.chord { distance } else { self.chord }
+  distance <= self.chord + 32.0 * 1.1102230246251565e-16 * scale
 }
 
 ///|
@@ -312,15 +340,19 @@ pub fn Cap::may_intersect_cell(self : Cap, cell : Cell) -> Bool {
   if self.is_empty() {
     return false
   }
-  let vertices = cell.vertices()
-  for vertex in vertices {
-    let distance = cap_chord_distance(self.center_point, vertex)
-    let scale = if distance > self.chord { distance } else { self.chord }
-    if distance <= self.chord + 32.0 * 1.1102230246251565e-16 * scale {
-      return true
-    }
+  let (ulo, uhi, vlo, vhi) = cell.uv_bounds()
+  let face = cell.face()
+  let a = cell_normalize(cell_face_point(face, ulo, vlo))
+  let b = cell_normalize(cell_face_point(face, uhi, vlo))
+  let c = cell_normalize(cell_face_point(face, uhi, vhi))
+  let d = cell_normalize(cell_face_point(face, ulo, vhi))
+  if self.may_contain_vertex(a) ||
+    self.may_contain_vertex(b) ||
+    self.may_contain_vertex(c) ||
+    self.may_contain_vertex(d) {
+    return true
   }
-  self.intersects_cell_interior(cell, vertices)
+  self.intersects_cell_interior(cell, ulo, uhi, vlo, vhi, a, b, c, d)
 }
 
 ///|

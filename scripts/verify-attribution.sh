@@ -23,6 +23,7 @@ entries = lock['file_map']
 if len(entries) != 23:
     sys.exit(f'expected 23 mappings, got {len(entries)}')
 errors = []
+# A local port can map to multiple upstream files but has one current digest.
 local_digests = {}
 for entry in entries:
     name = entry['upstream']

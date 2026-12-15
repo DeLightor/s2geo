@@ -129,6 +129,19 @@ pub fn Cell::may_intersect(self : Cell, other : Cell) -> Bool {
 
 ///|
 pub fn Cell::contains_point(self : Cell, point : Point3) -> Bool {
+  let (ulo, uhi, vlo, vhi) = self.uv_bounds()
+  self.contains_point_with_bounds(point, ulo, uhi, vlo, vhi)
+}
+
+///|
+fn Cell::contains_point_with_bounds(
+  self : Cell,
+  point : Point3,
+  ulo : Double,
+  uhi : Double,
+  vlo : Double,
+  vhi : Double,
+) -> Bool {
   let face = self.face()
   if (face == 0 && point.x <= 0.0) ||
     (face == 1 && point.y <= 0.0) ||
@@ -146,7 +159,6 @@ pub fn Cell::contains_point(self : Cell, point : Point3) -> Bool {
     4 => (point.z / point.y, -point.x / point.y)
     _ => (-point.y / point.z, -point.x / point.z)
   }
-  let (ulo, uhi, vlo, vhi) = self.uv_bounds()
   let epsilon = 0.0000000000000002220446049250313
   let margin = (1.125 + epsilon) * epsilon
   u >= ulo - margin &&
@@ -214,8 +226,14 @@ fn cell_v_norm(face : Int32, v : Double) -> Point3 {
 }
 
 ///|
-fn Cell::edge(self : Cell, index : Int32) -> Point3 {
-  let (ulo, uhi, vlo, vhi) = self.uv_bounds()
+fn Cell::edge_with_bounds(
+  self : Cell,
+  index : Int32,
+  ulo : Double,
+  uhi : Double,
+  vlo : Double,
+  vhi : Double,
+) -> Point3 {
   let normal = match index {
     0 => cell_v_norm(self.face(), vlo)
     1 => cell_u_norm(self.face(), uhi)

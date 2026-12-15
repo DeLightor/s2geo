@@ -19,7 +19,7 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 - `cellid.mbt`, `geometry.mbt`, `hilbert_fast.mbt`, and `neighbors.mbt` adapt `s2/cellid.go`, `s2/stuv.go` and `s2/latlng.go`; they retain Google attribution and identify the MoonBit rewrite and input validation changes. `hilbert_fast.mbt` implements Hilbert encoding in pure MoonBit with a packed two-bit lookup table.
 - `cellunion.mbt` adapts normalization and cell-set operations from `s2/cellunion.go`, rewritten in MoonBit as a separate normalized type with bounded expansion.
 - `cell.mbt` adapts `s2/cell.go`, `s2/stuv.go`, `s2/point.go`, and `s2/point_measures.go`, Copyright 2014 and 2018 Google Inc., with checked vertex indices and shared UV bounds when computing all four vertices.
-- `cap.mbt` adapts `s2/cap.go` and `s1/chordangle.go`, Copyright 2014 and 2015 Google Inc., with checked finite inputs and unit centers.
+- `cap.mbt` adapts `s2/cap.go` and `s1/chordangle.go`, Copyright 2014 and 2015 Google Inc., with checked finite inputs and unit centers; cell predicates reuse cell UV bounds and local vertices.
 - The cap/cell predicate deliberately adds a linear rounding margin: for a
   documented exact edge tangency the pinned Go `Cap.IntersectsCell` returns
   false while the MoonBit predicate conservatively returns true. The margin

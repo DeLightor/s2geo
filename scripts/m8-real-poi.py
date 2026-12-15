@@ -74,6 +74,8 @@ def main():
         parser.error("at least five rounds and one repetition are required")
     if not args.output.resolve().is_relative_to(ROOT.resolve()):
         parser.error("output must be inside the project root")
+    if args.output.resolve().is_relative_to(REPO.resolve()):
+        parser.error("output must be outside the code repository")
     if args.output.exists() and any(args.output.iterdir()):
         parser.error("output directory must be empty to preserve existing evidence")
     t0 = time.perf_counter_ns()
@@ -167,13 +169,19 @@ def main():
                     if i in evaluated[q]:
                         raise ValueError("duplicate distance")
                     evaluated[q].add(i)
-                    max_error = max(max_error, abs(float(fields[3]) - expected_dist[q][i]))
+                    observed = float(fields[3])
+                    if not math.isfinite(observed):
+                        raise ValueError("non-finite distance")
+                    max_error = max(max_error, abs(observed - expected_dist[q][i]))
                 elif fields[0] == "M":
                     q, i = map(int, fields[1:3])
                     if i in matched[q]:
                         raise ValueError("duplicate result")
                     matched[q].add(i)
-                    max_error = max(max_error, abs(float(fields[3]) - expected_dist[q][i]))
+                    observed = float(fields[3])
+                    if not math.isfinite(observed):
+                        raise ValueError("non-finite distance")
+                    max_error = max(max_error, abs(observed - expected_dist[q][i]))
                 else:
                     raise ValueError("unrecognized output: " + line)
             if build_us is None or checksum != (args.repeats + 3) * sum(map(len, expected)) or len(timings) != 30 * args.repeats or max_error > 1e-6:

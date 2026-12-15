@@ -129,7 +129,11 @@ The differential gate compares against the pinned Go reference. For L1, it ident
 
 ### Native release performance (specific workload)
 
-On the same machine, the M10 five-round median for 4,868 Xiamen POIs, 30 queries and `max_cells=8` was **23,101 QPS for MoonBit** versus **35,060 QPS for Go S2**, with a brute-force scan at **7,792 QPS**. Peak RSS was 3.88 MiB and 10.27 MiB respectively for MoonBit and Go. The older MoonBit baseline before optimization (`33288fb`) was 9,638 QPS; the current measurement is 2.40× that baseline. These native release measurements are distinct from the browser's MoonBit JS versus Go S2 Wasm comparison. For the current browser and device, build and open the offline map above and run its optional benchmark; no browser scores are assumed here.
+On the same machine, the M10 five-round median for 4,868 Xiamen POIs, 30 queries and `max_cells=8` was **23,101 QPS for MoonBit** versus **35,060 QPS for Go S2**, with a brute-force scan at **7,792 QPS**. Peak RSS was 3.88 MiB and 10.27 MiB respectively for MoonBit and Go. The older MoonBit baseline before optimization (`33288fb`) was 9,638 QPS; the current measurement is 2.40× that baseline. These native release measurements are distinct from the browser's MoonBit JS versus Go S2 Wasm comparison. For the current browser and device, build and open the offline map above and run its optional benchmark; the button measures the current single query.
+
+### Browser comparison (fixed 30-query workload)
+
+On Apple M5, Chromium headless 159.0.8154.6 and source commit `350d3ae`, an independent run used 4,868 externally supplied Xiamen POIs (© OpenStreetMap contributors, ODbL 1.0; not distributed here) and 10 centers × 3 radii. Both engines matched the reference ID hashes for all 30 queries. After 2 × 90 warmup calls per engine, six alternating rounds of 900 calls per engine measured the median batch mean [min–max]: **MoonBit JS 163.2 [162.7–169.8] µs/query**, **Go S2 Wasm 232.4 [227.1–242.8] µs/query**. Each measurement includes bridge calls, serialization, `JSON.parse` and reading the hit count, but excludes index construction and drawing. Go Wasm also includes the JS/Wasm boundary and runtime overhead. This fixed 30-query workload differs from the map button, which benchmarks the current single query; the native release results above have the opposite ordering.
 
 ## Choosing a grid
 

@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { point, rectangle, radius_search, index_pois, query_pois } from "../../_build/map-demo/bridge.mjs";
 import { parseJSONL } from "./poi-data.mjs";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, webcrypto } from "node:crypto";
+import { createRequire } from "node:module";
+globalThis.crypto ??= webcrypto;
+createRequire(import.meta.url)("../../_build/map-demo/wasm_exec.js");
+const go = new Go();
+const wasm = await WebAssembly.instantiate(readFileSync(new URL("../../_build/map-demo/go-s2.wasm", import.meta.url)), go.importObject);
+go.run(wasm.instance);
+assert.equal(typeof globalThis.go_index_pois, "function");
+assert.equal(typeof globalThis.go_query_pois, "function");
 
 const p = JSON.parse(point(0, 0, 8));
 assert.ok(p.leaf);
@@ -44,13 +52,30 @@ assert.throws(() => parseJSONL("{"));
 assert.throws(() => parseJSONL(JSON.stringify({ ...records[0], lat: 91 })));
 assert.throws(() => parseJSONL(JSON.stringify({ ...records[0], lon: null })));
 assert.equal(JSON.parse(index_pois(records.flatMap(x => [x.lat, x.lon]))).count, 2);
+assert.equal(JSON.parse(go_index_pois(records.flatMap(x => [x.lat, x.lon]))).count, 2);
+assert.ok(JSON.parse(go_index_pois([91, 0])).error);
+const sameHits = (a, b) => assert.deepEqual(a.hits.map(h => h.index).sort((x,y) => x-y), b.hits.map(h => h.index).sort((x,y) => x-y));
 let found = JSON.parse(query_pois(0, 0, 500));
 assert.equal(found.hits.length, 1);
 assert.equal(found.hits[0].index, 0);
 assert.ok(found.candidates.includes(0));
+sameHits(found, JSON.parse(go_query_pois(0, 0, 500)));
 found = JSON.parse(query_pois(-40, 0, 500));
 assert.equal(found.hits.length, 0);
-console.log("PASS: local JSONL validation and indexed MoonBit search");
+sameHits(found, JSON.parse(go_query_pois(-40, 0, 500)));
+assert.equal(JSON.parse(go_query_pois(0, 0, -1)).error, "Invalid query");
+const syntheticCoords = [[0,0],[0.01,0.01],[-0.02,0.03],[0.2,-0.2],[1,1],[37.77,-122.42],[37.78,-122.4],[40.71,-74],[51.5,-0.12],[35.68,139.69],[-33.86,151.21],[24,118],[-17,179.8],[-17,-179.8],[-16.99,179.81],[48.86,2.35],[19.43,-99.13],[64.15,-21.94],[-23.55,-46.63],[28.61,77.2]].flat();
+assert.equal(JSON.parse(index_pois(syntheticCoords)).count, 20);
+assert.equal(JSON.parse(go_index_pois(syntheticCoords)).count, 20);
+for (const [lat, lon, radius] of [[0,0,500], [0,0,5000], [-17,179.8,50000], [-40,0,500]]) sameHits(JSON.parse(query_pois(lat, lon, radius)), JSON.parse(go_query_pois(lat, lon, radius)));
+const datelineCoords = [-17, 179.8, -17, -179.8, 0, 0];
+assert.equal(JSON.parse(index_pois(datelineCoords)).count, 3);
+assert.equal(JSON.parse(go_index_pois(datelineCoords)).count, 3);
+const moonDateline = JSON.parse(query_pois(-17, 179.8, 50000));
+const goDateline = JSON.parse(go_query_pois(-17, 179.8, 50000));
+sameHits(moonDateline, goDateline);
+assert.equal(moonDateline.hits.length, 2);
+console.log("PASS: local JSONL validation and indexed MoonBit / Go search");
 
 const paths = ["S2GEO_M8_POI_JSONL", "S2GEO_M8_QUERY_SET", "S2GEO_M8_TRUTH"].map(k => process.env[k]);
 if (paths.some(Boolean)) {
@@ -63,6 +88,7 @@ if (paths.some(Boolean)) {
   const pois = parseJSONL(raw.toString("utf8"));
   assert.equal(pois.length, 4868);
   assert.equal(JSON.parse(index_pois(pois.flatMap(p => [p.lat, p.lon]))).count, pois.length);
+  assert.equal(JSON.parse(go_index_pois(pois.flatMap(p => [p.lat, p.lon]))).count, pois.length);
   const query = JSON.parse(queryRaw), truth = JSON.parse(truthRaw);
   const vec = (lat, lon) => { const p = lat * Math.PI / 180, l = lon * Math.PI / 180; return [Math.cos(p)*Math.cos(l), Math.cos(p)*Math.sin(l), Math.sin(p)]; };
   const vs = pois.map(p => vec(p.lat, p.lon));
@@ -70,6 +96,9 @@ if (paths.some(Boolean)) {
   for (const center of query.centers) for (const radius of query.radii_m) {
     const r = JSON.parse(query_pois(center.lat, center.lon, radius));
     assert.ifError(r.error);
+    const g = JSON.parse(go_query_pois(center.lat, center.lon, radius));
+    assert.ifError(g.error);
+    sameHits(r, g);
     const a = vec(center.lat, center.lon);
     const expected = vs.flatMap((b, i) => {
       const x = a[1]*b[2]-a[2]*b[1], y = a[2]*b[0]-a[0]*b[2], z = a[0]*b[1]-a[1]*b[0];
@@ -79,7 +108,7 @@ if (paths.some(Boolean)) {
     const candidates = new Set(r.candidates), hits = new Set(r.hits.map(h => h.index));
     assert.equal(candidates.size, r.candidates.length);
     assert.equal(hits.size, r.hits.length);
-    for (const i of expected) { assert.ok(candidates.has(i), `candidate miss ${q}`); assert.ok(hits.has(i), `result miss ${q}`); }
+    for (const i of expected) { assert.ok(candidates.has(i), `candidate miss ${q}`); assert.ok(hits.has(i), `result miss ${q}`); assert.ok(g.candidates.includes(i), `Go candidate miss ${q}`); assert.ok(g.hits.some(h => h.index === i), `Go result miss ${q}`); }
     assert.equal(hits.size, expected.length);
     const digest = sha([...hits].map(i => pois[i].id).sort().map(id => id + "\n").join(""));
     assert.equal(hits.size, truth.queries[q].count);
@@ -87,5 +116,5 @@ if (paths.some(Boolean)) {
     q++;
   }
   assert.equal(q, 30);
-  console.log("PASS: M8 MoonBit JS 30/30 count and ID SHA; zero candidate and result misses");
+  console.log("PASS: M8 MoonBit JS and Go Wasm 30/30 count and ID SHA; zero candidate and result misses");
 }

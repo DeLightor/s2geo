@@ -86,7 +86,7 @@ example is in the map bridge below.
 
 ## Offline interactive map
 
-With MoonBit, Node.js and Python 3 installed, run from the checkout root:
+With MoonBit, Go, Node.js and Python 3 installed, run from the checkout root:
 
 ```sh
 bash scripts/build-map-demo.sh
@@ -94,7 +94,7 @@ node examples/map-demo/smoke.mjs
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000/examples/map-demo/`. The build produces the actual
+Open `http://127.0.0.1:8000/examples/map-demo/`. The build produces local MoonBit JS and Go S2 Wasm artifacts in the ignored `_build/map-demo/` directory. The demo uses the actual
 MoonBit JS bridge under ignored `_build/`; the smoke test loads that same
 module. Click the schematic world map to inspect a leaf, parent and edge
 neighbors; change the level or covering settings; choose **Viewport** and its
@@ -103,8 +103,7 @@ and exact-hit synthetic points. Use the local file control to explicitly load a
 JSONL file with `id`, `name`, `category`, `subtype`, `lat` and `lon` on each
 line. The file stays in the browser; attribution and the dataset fingerprint
 are displayed after loading. Use the wheel or +/− buttons to zoom, drag to pan,
-and Reset / Fit to return to the world or the loaded Xiamen view. Radius search
-uses a MoonBit-built sorted CellId index, the fixed 0–20 / eight-cell covering,
+and Reset / Fit to return to the world or the loaded Xiamen view. Radius search compares independently built MoonBit and Go sorted CellId indexes, the fixed 0–20 / eight-cell covering,
 and an exact spherical distance filter. No external tiles, CDN, or uploads are
 used. Stop the server with Ctrl-C.
 

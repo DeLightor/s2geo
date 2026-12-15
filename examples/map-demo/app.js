@@ -2,12 +2,17 @@
 import { point, rectangle, index_pois, query_pois } from "../../_build/map-demo/bridge.mjs";
 import { parseJSONL } from "./poi-data.mjs";
 
+const go = new Go();
+const wasm = await WebAssembly.instantiateStreaming(fetch("../../_build/map-demo/go-s2.wasm"), go.importObject);
+go.run(wasm.instance);
+
 const $ = id => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
 const syntheticCoords = [[0,0],[0.01,0.01],[-0.02,0.03],[0.2,-0.2],[1,1],[37.77,-122.42],[37.78,-122.4],[40.71,-74],[51.5,-0.12],[35.68,139.69],[-33.86,151.21],[24,118],[-17,179.8],[-17,-179.8],[-16.99,179.81],[48.86,2.35],[19.43,-99.13],[64.15,-21.94],[-23.55,-46.63],[28.61,77.2]];
 const synthetic = syntheticCoords.map(([lat, lon], i) => ({id:`synthetic-${i}`, name:`Synthetic ${i+1}`, category:"synthetic", subtype:"point", lat, lon}));
 const state = { lat: 0, lng: 0, mode: "cell", records: synthetic, external: false, view: {x:0,y:0,w:1000,h:500}, loadError: "" };
 index_pois(synthetic.flatMap(p => [p.lat, p.lon]));
+go_index_pois(synthetic.flatMap(p => [p.lat, p.lon]));
 const styles = {
   land: { fill: "#e5ebd9", stroke: "#91b2a4", "stroke-width": "1.3" },
   selected: { fill: "#e5925b", "fill-opacity": ".36", stroke: "#ba4e27", "stroke-width": "1.7" },
@@ -110,6 +115,26 @@ function tokens(label, values) {
   const list = document.createElement("div"); list.className = "tokens"; list.textContent = values.join(" · ") || "—";
   $("results").append(title, list);
 }
+function compareResults(moon, goResult, moonMs, goMs) {
+  const moonIds = new Set(moon.hits.map(h => state.records[h.index].id));
+  const goIds = new Set(goResult.hits.map(h => state.records[h.index].id));
+  const onlyMoon = [...moonIds].filter(id => !goIds.has(id));
+  const onlyGo = [...goIds].filter(id => !moonIds.has(id));
+  const comparison = document.createElement("p");
+  comparison.className = onlyMoon.length || onlyGo.length ? "comparison mismatch" : "comparison";
+  comparison.textContent = onlyMoon.length || onlyGo.length ? `命中差异：MoonBit 独有 ${onlyMoon.length} (${onlyMoon.join(", ") || "—"})；Go 独有 ${onlyGo.length} (${onlyGo.join(", ") || "—"})` : "两边命中一致";
+  $("results").append(comparison);
+  for (const [title, result, elapsed] of [["MoonBit s2geo · JS", moon, moonMs], ["Go S2 · Wasm", goResult, goMs]]) {
+    const block = document.createElement("section"); block.className = "engine-result";
+    const heading = document.createElement("h3"); heading.textContent = title; block.append(heading);
+    const summary = document.createElement("p"); summary.textContent = `Exact hits ${result.hits.length} · Candidates ${result.candidates.length} · False positives ${result.false_positives} · Covering cells ${result.cells.length} · ${elapsed.toFixed(2)} ms`; block.append(summary);
+    const token = document.createElement("p"); token.className = "engine-tokens"; token.textContent = `TOKENS: ${result.cells.map(c => c.token).join(" · ") || "—"}`; block.append(token);
+    const list = document.createElement("ol"); list.className = "hit-list";
+    for (const h of [...result.hits].sort((a,b) => a.distance_m - b.distance_m).slice(0,200)) { const p=state.records[h.index], li=document.createElement("li"); li.textContent=`${p.name} · ${p.category} / ${p.subtype} · ${h.distance_m.toFixed(1)} m`; list.append(li); }
+    if (!result.hits.length) { const empty=document.createElement("p"); empty.textContent="0 hits · No points within radius"; block.append(empty); } else block.append(list);
+    $("results").append(block);
+  }
+}
 function circlePoints(lat, lng, radius) {
   const p = Math.PI / 180, angular = radius / 6371010, phi = lat * p, lambda = lng * p;
   return Array.from({ length: 96 }, (_, i) => {
@@ -160,6 +185,10 @@ function render() {
       const start = performance.now();
       const result = JSON.parse(query_pois(state.lat, state.lng, radius));
       const elapsed = performance.now() - start;
+      const goStart = performance.now();
+      const goResult = JSON.parse(go_query_pois(state.lat, state.lng, radius));
+      const goElapsed = performance.now() - goStart;
+      if (goResult.error) throw Error(goResult.error);
       if (result.error) throw Error(result.error);
       for (const c of result.cells) cell(c, styles.cover);
       polygon(circlePoints(state.lat, state.lng, radius), styles.circle);
@@ -169,18 +198,7 @@ function render() {
         const p = state.records[i], [x,y] = xy(p.lon,p.lat);
         node("circle", { cx:x, cy:y, r:(hits.has(i) ? 4.5 : 3)*k, fill:hits.has(i) ? "#00796a" : candidates.has(i) ? "#df9235" : "#6b8182", stroke:"#f5f4ea", "stroke-width":".7", "vector-effect":"non-scaling-stroke" });
       }
-      metric("COVERING CELLS", result.cells.length, true);
-      metric("TOTAL → CANDIDATES → HITS", `${state.records.length} → ${result.candidates.length} → ${result.hits.length}`);
-      metric("FALSE POSITIVES", result.false_positives);
-      metric("QUERY TIME", `${elapsed.toFixed(2)} ms`);
-      tokens("COVER CELL TOKENS", result.cells.map(c => c.token));
-      const title = document.createElement("div"); title.className = "token-label"; title.textContent = result.hits.length ? `EXACT HITS (${result.hits.length})` : "NO POINTS WITHIN RADIUS"; $("results").appendChild(title);
-      const list = document.createElement("ol"); list.className = "hit-list";
-      for (const h of result.hits.sort((a,b) => a.distance_m - b.distance_m).slice(0, 200)) {
-        const p = state.records[h.index], li = document.createElement("li"); li.textContent = `${p.name} · ${p.category} / ${p.subtype} · ${h.distance_m.toFixed(1)} m`; list.appendChild(li);
-      }
-      $("results").appendChild(list);
-      if (result.hits.length > 200) tokens("DISPLAY LIMIT", [`Showing 200 of ${result.hits.length}`]);
+      compareResults(result, goResult, elapsed, goElapsed);
     }
     cross(state.lng, state.lat); $("result-badge").textContent = "COMPUTED";
   } catch (error) {
@@ -199,7 +217,7 @@ function fit() { if (state.external) { const [x,y]=xy(118.10,24.55); state.view=
 let drag = null;
 $("map").addEventListener("pointerdown", e => { if (e.button !== 0) return; drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false}; e.currentTarget.setPointerCapture(e.pointerId); });
 $("map").addEventListener("pointermove", e => { const p=mapPosition(e); $("hover").textContent=`${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; if (!drag) return; if (Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5) drag.moved=true; if (drag.moved) { const rect=$("map").getBoundingClientRect(); state.view.x-=(e.clientX-drag.x)/rect.width*state.view.w; state.view.y-=(e.clientY-drag.y)/rect.height*state.view.h; applyView(); } drag.x=e.clientX; drag.y=e.clientY; });
-$("map").addEventListener("pointerup", e => { if (!drag) return; if (!drag.moved) { Object.assign(state,mapPosition(e)); render(); } drag=null; });
+$("map").addEventListener("pointerup", e => { if (!drag) return; if (!drag.moved) Object.assign(state,mapPosition(e)); drag=null; render(); });
 $("map").addEventListener("pointercancel", () => { drag=null; });
 $("map").addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.75 : 1.333333); }, {passive:false});
 $("zoom-in").addEventListener("click", () => zoom(0.5)); $("zoom-out").addEventListener("click", () => zoom(2)); $("fit-view").addEventListener("click", fit);
@@ -208,6 +226,7 @@ for (const button of document.querySelectorAll("[data-mode]")) button.addEventLi
   state.mode = button.dataset.mode;
   for (const other of document.querySelectorAll("[data-mode]")) other.classList.toggle("active", other === button);
   $("viewport-controls").hidden = state.mode !== "viewport";
+  $("cover-controls").hidden = state.mode !== "viewport";
   $("radius-controls").hidden = state.mode !== "radius";
   document.querySelector(".level-label").hidden = state.mode !== "cell";
   render();
@@ -227,6 +246,8 @@ $("poi-file").addEventListener("change", async event => {
     const records=parseJSONL(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
     const indexed=JSON.parse(index_pois(records.flatMap(p => [p.lat,p.lon])));
     if (indexed.error || indexed.count !== records.length) throw Error(indexed.error || "Index build failed.");
+    const goIndexed=JSON.parse(go_index_pois(records.flatMap(p => [p.lat,p.lon])));
+    if (goIndexed.error || goIndexed.count !== records.length) throw Error(goIndexed.error || "Go index build failed.");
     let digest="SHA-256 unavailable";
     if (globalThis.crypto?.subtle) { const hash=await crypto.subtle.digest("SHA-256",bytes); const hex=[...new Uint8Array(hash)].map(x => x.toString(16).padStart(2,"0")).join(""); digest=hex === "ed97300e15168079c561706b0473a373a9254a3bb111f3cf152d094a7a04d1b8" ? "M8 SHA-256 verified" : `SHA-256 ${hex} (not M8 fingerprint)`; }
     state.records=records; state.external=true; state.loadError=""; state.lat=24.55; state.lng=118.10;
@@ -237,6 +258,6 @@ $("poi-file").addEventListener("change", async event => {
     $("data-status").textContent="No data loaded. Select a valid file or explicitly choose synthetic points."; $("attribution").hidden=true; render();
   }
 });
-$("synthetic").addEventListener("click", () => { index_pois(synthetic.flatMap(p => [p.lat,p.lon])); state.records=synthetic; state.external=false; state.loadError=""; $("poi-file").value=""; $("data-status").textContent="20 synthetic points · no external data loaded"; $("attribution").hidden=true; fit(); });
+$("synthetic").addEventListener("click", () => { index_pois(synthetic.flatMap(p => [p.lat,p.lon])); go_index_pois(synthetic.flatMap(p => [p.lat,p.lon])); state.records=synthetic; state.external=false; state.loadError=""; $("poi-file").value=""; $("data-status").textContent="20 synthetic points · no external data loaded"; $("attribution").hidden=true; fit(); });
 $("dateline").addEventListener("click", () => { $("south").value = -22; $("west").value = 170; $("north").value = -10; $("east").value = -170; render(); });
 render();

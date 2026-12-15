@@ -1,0 +1,6 @@
+import {
+  "DeLightor/s2geo",
+  "moonbitlang/core/bench",
+}
+
+pkgtype(kind: "executable")

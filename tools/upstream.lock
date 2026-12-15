@@ -27,7 +27,7 @@ local_sha256 = "96f9edc441b66c0e9463e27bda1b4f111d4d0a20628fa9b4fbe730beed71e978
 upstream = "s2/stuv.go"
 upstream_sha256 = "6548915f88c723e46b95e7e70063a723bc64dc70bc69a5ba6236043ab9e33771"
 local = "geometry.mbt"
-local_sha256 = "b0f456fcb1efb58c90b3b53a51b2f776f4e7d8b261ccd57f40152cce71ff60e4"
+local_sha256 = "5edbf22f86431aafb9142cb785e7e3a0a4c8141d20d5f4720f643f5d13c44b42"
 
 [[file_map]]
 upstream = "s2/stuv.go"
@@ -39,7 +39,7 @@ local_sha256 = "2056c8c4c0e7375876c50e0bbb85cb81259ba69489fc6c5fea0c7c32705d399a
 upstream = "s2/latlng.go"
 upstream_sha256 = "86bb3334479b13623ad82ea439c5b6ac66e9cf66e75b01690c922389b85985e3"
 local = "geometry.mbt"
-local_sha256 = "b0f456fcb1efb58c90b3b53a51b2f776f4e7d8b261ccd57f40152cce71ff60e4"
+local_sha256 = "5edbf22f86431aafb9142cb785e7e3a0a4c8141d20d5f4720f643f5d13c44b42"
 
 [[file_map]]
 upstream = "s1/angle.go"
@@ -123,7 +123,7 @@ local_sha256 = "88c0e26c1486ce0099ab8a9fe7937eca2d15c0c9c2baf4dcfeb958cb68395474
 upstream = "s2/cellid.go"
 upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
 local = "geometry.mbt"
-local_sha256 = "b0f456fcb1efb58c90b3b53a51b2f776f4e7d8b261ccd57f40152cce71ff60e4"
+local_sha256 = "5edbf22f86431aafb9142cb785e7e3a0a4c8141d20d5f4720f643f5d13c44b42"
 
 [[file_map]]
 upstream = "s2/cellid.go"
@@ -137,3 +137,9 @@ upstream = "s2/regioncoverer.go"
 upstream_sha256 = "313b22e0eda3f23aaa0d1d0843b7adbd1ae26e81bab497e5b6c9bc787b56107d"
 local = "coverer.mbt"
 local_sha256 = "086d83f3b78ac199fc4fd08b751df8de8aca338a7293c68eaf02edffa8b8a436"
+
+[[file_map]]
+upstream = "s2/cellid.go"
+upstream_sha256 = "89b5c2b8d977dd101d5062c6f87b391fd8c490b20352e7a0e3b5596321682061"
+local = "hilbert_fast.mbt"
+local_sha256 = "d1968b79c20f1deaa911f1e8f96129b62cc1782331ab02ed7de871ef34bc697e"

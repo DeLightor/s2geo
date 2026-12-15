@@ -20,8 +20,8 @@ root = Path.cwd()
 lock = _loads((root / 'tools/upstream.lock').read_text())
 geo = Path(os.environ['GOMODCACHE']) / 'github.com/golang' / ('geo@' + lock['go_pseudo_version'])
 entries = lock['file_map']
-if len(entries) != 21:
-    sys.exit(f'expected 21 mappings, got {len(entries)}')
+if len(entries) != 22:
+    sys.exit(f'expected 22 mappings, got {len(entries)}')
 errors = []
 for entry in entries:
     name = entry['upstream']

@@ -67,19 +67,7 @@ pub fn CellId::from_face_ij(
   if i < 0 || j < 0 || i >= 1073741824 || j >= 1073741824 {
     return Err(InvalidIJ)
   }
-  let ij_to_pos = [[0, 1, 3, 2], [0, 3, 1, 2], [2, 3, 1, 0], [2, 1, 3, 0]]
-  let orientation_delta = [1, 0, 0, 3]
-  let mut orientation = face & 1
-  let mut position = 0UL
-  let mut bit = 29
-  while bit >= 0 {
-    let ij = (((i >> bit) & 1) << 1) | ((j >> bit) & 1)
-    let pos = ij_to_pos[orientation][ij]
-    position = (position << 2) | pos.to_uint64()
-    orientation = orientation ^ orientation_delta[pos]
-    bit = bit - 1
-  }
-  Ok({ bits: (face.to_uint64() << 61) | (position << 1) | 1UL, })
+  Ok({ bits: hilbert_fast(face, i, j), })
 }
 
 ///|

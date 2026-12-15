@@ -1,6 +1,7 @@
-// Copyright 2011 The Go Authors. All rights reserved.
+// Copyright 2010, 2011 The Go Authors. All rights reserved.
 // BSD-3-Clause license: see LICENSE-GO.
-// Adapted from Go math/sin.go (Go 1.27.5) for finite inputs in [-pi, pi].
+// Adapted from Go math/sin.go and math/sincos.go (Go 1.27.5)
+// for finite inputs in [-pi, pi].
 // The original approximation and coefficients derive from the Cephes Math
 // Library, Copyright 1984, 1987, 1989, 1992, 2000 Stephen L. Moshier;
 // its readme permits free use without support or guarantee.

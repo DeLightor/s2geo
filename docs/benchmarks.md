@@ -46,11 +46,12 @@ These are local snapshots, not CI performance guarantees. Machine load, compiler
 
 On 2026-12-15, native release builds were compared on the same host and pinned
 Go version above. Each side processed the same 100,000 degree pairs. Five
-rounds were interleaved after warmup, and every resulting CellId was compared
-with Go. The split loop includes LatLng construction and conversion; input and
+rounds were interleaved after warmup. The split benchmark compared all 100,000
+output CellIds element by element with the Go reference and recorded SHA-256
+digests of the output. The split loop includes LatLng construction and conversion; input and
 output arrays are prepared during initialization, and printing is outside the
-loop. The whole-process measurement uses the existing `latlng` microbenchmark
-and includes startup and its setup.
+loop. The whole-process measurement uses the existing `latlng` microbenchmark,
+checks its XOR checksum, and includes startup and its setup.
 
 | Measurement | MoonBit before, median (min–max) | MoonBit after, median (min–max) | Go, median (min–max) |
 |---|---:|---:|---:|

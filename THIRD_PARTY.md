@@ -16,7 +16,7 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
 
 - Port scope: pure-MoonBit core covering 64-bit `CellId`, cube-face projection, `Cell`, `NormalizedCellUnion`, `ConstrainedCovering`, `Cap`, `LatLngRect`, and `RegionCoverer` (with explicit error handling and `CoverageBudget` resource limits).
 - Explicit Non-Goals for initial scope: arbitrary `S2Polygon` boolean operations, `S2ShapeIndex`, `S2ClosestEdgeQuery`, WGS84 ellipsoidal geodesy, network/tile rendering.
-- `cellid.mbt`, `geometry.mbt`, and `neighbors.mbt` adapt `s2/cellid.go`, `s2/stuv.go` and `s2/latlng.go`; they retain Google attribution and identify the MoonBit rewrite and input validation changes. The Hilbert traversal is implemented bit by bit instead of using the Go lookup tables.
+- `cellid.mbt`, `geometry.mbt`, `hilbert_fast.mbt`, and `neighbors.mbt` adapt `s2/cellid.go`, `s2/stuv.go` and `s2/latlng.go`; they retain Google attribution and identify the MoonBit rewrite and input validation changes. `hilbert_fast.mbt` implements Hilbert encoding in pure MoonBit with a packed two-bit lookup table.
 - `cellunion.mbt` adapts normalization and cell-set operations from `s2/cellunion.go`, rewritten in MoonBit as a separate normalized type with bounded expansion.
 - `cell.mbt` adapts `s2/cell.go`, `s2/stuv.go`, `s2/point.go`, and `s2/point_measures.go`, Copyright 2014 and 2018 Google Inc., with checked vertex indices.
 - `cap.mbt` adapts `s2/cap.go` and `s1/chordangle.go`, Copyright 2014 and 2015 Google Inc., with checked finite inputs and unit centers.
@@ -36,8 +36,9 @@ This repository is an independent community MoonBit library derived from the ope
 ## Go standard library trigonometry
 
 The bounded trigonometry in go_trig.mbt and software fused multiply-add in
-go_fma.mbt are adapted from math/sin.go and math/fma.go in Go 1.27.5,
-Copyright 2011 and 2019 The Go Authors, under BSD-3-Clause. The complete
+go_fma.mbt are adapted from math/sin.go, math/sincos.go, and math/fma.go in
+Go 1.27.5, Copyright 2011, 2010, and 2019 The Go Authors, respectively, under
+BSD-3-Clause. The complete
 license is included in LICENSE-GO. The trigonometric approximation and
 coefficients derive from the Cephes Math Library, Copyright 1984, 1987, 1989,
 1992, 2000 Stephen L. Moshier; its readme permits free use without support or

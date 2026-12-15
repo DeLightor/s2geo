@@ -1,7 +1,7 @@
 // Copyright 2026 The s2geo Authors.
 // Portions based on github.com/golang/geo/s2/{cellid,stuv,latlng}.go,
 // Copyright 2014 Google Inc. Licensed under the Apache License, Version 2.0.
-// Rewritten in MoonBit with checked inputs and bitwise Hilbert traversal.
+// Rewritten in MoonBit with checked inputs and packed two-bit Hilbert lookup.
 
 ///|
 #derive(Eq, Debug)

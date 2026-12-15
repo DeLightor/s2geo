@@ -245,6 +245,7 @@ $("poi-file").addEventListener("change", async event => {
   const start=performance.now();
   try {
     const bytes=await file.arrayBuffer();
+    invalidateBenchmark();
     const records=parseJSONL(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
     const indexed=JSON.parse(index_pois(records.flatMap(p => [p.lat,p.lon])));
     if (indexed.error || indexed.count !== records.length) throw Error(indexed.error || "Index build failed.");
@@ -256,7 +257,7 @@ $("poi-file").addEventListener("change", async event => {
     $("data-status").textContent=`${records.length} local points · ${(performance.now()-start).toFixed(1)} ms · ${digest}`;
     $("attribution").hidden=false; fit();
   } catch (error) {
-    state.records=[]; state.external=false; state.loadError=`File not loaded: ${error.message}`;
+    invalidateBenchmark(); state.records=[]; state.external=false; state.loadError=`File not loaded: ${error.message}`;
     $("data-status").textContent="No data loaded. Select a valid file or explicitly choose synthetic points."; $("attribution").hidden=true; render();
   }
 });

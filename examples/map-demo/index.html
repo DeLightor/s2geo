@@ -5,18 +5,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>S2 Field Atlas · Offline Explorer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23172b31'/%3E%3Ctext x='5' y='24' fill='white' font-size='22'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="masthead">
     <div class="brand-mark">S<span>2</span></div>
     <div><p class="eyebrow">SPHERICAL GEOMETRY / FIELD TOOL 01</p><h1>Field Atlas <em>for S2</em></h1></div>
-    <div class="status"><span class="pulse"></span> OFFLINE / SYNTHETIC DATA</div>
+    <div class="status"><span class="pulse"></span> OFFLINE / LOCAL DATA ONLY</div>
   </header>
   <main>
     <section class="map-panel" aria-label="Interactive world map">
       <div class="map-top"><div><span class="section-no">01 / MAP</span><h2>Explore the sphere</h2></div><div class="map-instruction">CLICK THE MAP TO SET A POINT <span>↘</span></div></div>
-      <div class="map-wrap"><svg id="map" viewBox="0 0 1000 500" role="img" aria-label="World map: click to select latitude and longitude" tabindex="0"></svg><div class="map-coordinate" id="hover">MOVE OVER THE MAP</div></div>
+      <div class="map-wrap"><svg id="map" viewBox="0 0 1000 500" role="img" aria-label="World map: click to select latitude and longitude" tabindex="0"></svg><div class="map-coordinate" id="hover">MOVE OVER THE MAP</div><div class="map-tools"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="fit-view" type="button">RESET / FIT</button></div></div>
       <div class="map-bottom"><span>SCHEMATIC COASTLINES · EQUIRECTANGULAR</span><span>−180° <b>↔</b> +180°</span></div>
       <div class="legend"><span><i class="swatch picked"></i>Selected cell</span><span><i class="swatch adjacent"></i>Edge neighbor</span><span><i class="swatch covered"></i>Covering</span><span><i class="dot hit"></i>Exact hit</span><span><i class="dot candidate"></i>Candidate</span><span><i class="dot sample"></i>Synthetic point</span></div>
     </section>
@@ -35,9 +36,15 @@
       </div>
       <div id="radius-controls" class="mode-controls" hidden>
         <div class="section-title"><span>SEARCH RADIUS</span><span class="tiny">METRES ON SPHERE</span></div>
-        <label class="select-wrap"><select id="radius"><option value="500">500 m</option><option value="2000">2 km</option><option value="5000">5 km</option><option value="50000" selected>50 km</option><option value="500000">500 km</option><option value="2000000">2,000 km</option></select></label>
-        <p class="hint">Points are fictional, fixed coordinates. No OSM data or network tiles.</p>
+        <div class="radius-presets"><button type="button" data-radius="500">500 m</button><button type="button" data-radius="2000">2 km</button><button type="button" data-radius="5000">5 km</button></div>
+        <div class="bounds"><label>RADIUS (M)<input id="radius" type="number" min="0" max="20000000" value="5000"></label><label>LATITUDE<input id="query-lat" type="number" min="-90" max="90" step="any" value="0"></label><label>LONGITUDE<input id="query-lng" type="number" min="-180" max="180" step="any" value="0"></label></div>
+        <p class="hint">Fixed cover: levels 0–20, max 8 cells. No network tiles.</p>
       </div>
+      <div class="rule"></div>
+      <div class="section-title"><span>LOCAL POI DATA</span><button id="synthetic" type="button" class="text-button">USE SYNTHETIC</button></div>
+      <label class="file-label">LOAD JSONL FROM THIS DEVICE<input id="poi-file" type="file" accept=".jsonl,.txt"></label>
+      <p id="data-status" class="hint" role="status">20 synthetic points · no external data loaded</p>
+      <p id="attribution" class="attribution" hidden>© OpenStreetMap contributors · ODbL 1.0</p>
       <div class="rule"></div>
       <div class="section-title"><span>RESULTS</span><span id="result-badge" class="badge">READY</span></div>
       <p id="error" class="error" role="alert" hidden></p>

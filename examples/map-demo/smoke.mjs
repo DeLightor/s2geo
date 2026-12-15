@@ -1,6 +1,9 @@
 // Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 import assert from "node:assert/strict";
-import { point, rectangle, radius_search } from "../../_build/map-demo/bridge.mjs";
+import { point, rectangle, radius_search, index_pois, query_pois } from "../../_build/map-demo/bridge.mjs";
+import { parseJSONL } from "./poi-data.mjs";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const p = JSON.parse(point(0, 0, 8));
 assert.ok(p.leaf);
@@ -29,3 +32,60 @@ assert.equal(fiji.missed, 0);
 assert.ok(fiji.points.some(x => x.hit && x.lng < -179));
 assert.ok(JSON.parse(radius_search(0, 0, -1, 0, 15, 12)).error);
 console.log("PASS: compiled s2geo JS point, level, dateline and radius search");
+
+const lines = [
+  { id: "a", name: "A", category: "test", subtype: "one", lat: 0, lon: 0 },
+  { id: "b", name: "B", category: "test", subtype: "two", lat: 10, lon: 10 },
+].map(x => JSON.stringify(x)).join("\n");
+const records = parseJSONL(lines);
+assert.equal(records.length, 2);
+assert.throws(() => parseJSONL(""));
+assert.throws(() => parseJSONL("{"));
+assert.throws(() => parseJSONL(JSON.stringify({ ...records[0], lat: 91 })));
+assert.throws(() => parseJSONL(JSON.stringify({ ...records[0], lon: null })));
+assert.equal(JSON.parse(index_pois(records.flatMap(x => [x.lat, x.lon]))).count, 2);
+let found = JSON.parse(query_pois(0, 0, 500));
+assert.equal(found.hits.length, 1);
+assert.equal(found.hits[0].index, 0);
+assert.ok(found.candidates.includes(0));
+found = JSON.parse(query_pois(-40, 0, 500));
+assert.equal(found.hits.length, 0);
+console.log("PASS: local JSONL validation and indexed MoonBit search");
+
+const paths = ["S2GEO_M8_POI_JSONL", "S2GEO_M8_QUERY_SET", "S2GEO_M8_TRUTH"].map(k => process.env[k]);
+if (paths.some(Boolean)) {
+  assert.ok(paths.every(Boolean), "All three M8 input variables are required together");
+  const sha = b => createHash("sha256").update(b).digest("hex");
+  const [raw, queryRaw, truthRaw] = paths.map(p => readFileSync(p));
+  assert.equal(sha(raw), "ed97300e15168079c561706b0473a373a9254a3bb111f3cf152d094a7a04d1b8");
+  assert.equal(sha(queryRaw), "c9c4cdd29c93c722230e3aa954cd5f5cdc7b1717a7ccf31730e7622425e5c4a7");
+  assert.equal(sha(truthRaw), "3246744776a88f4c103b3a6933b7aaf79266cebc163fdc17e83f3751db10a227");
+  const pois = parseJSONL(raw.toString("utf8"));
+  assert.equal(pois.length, 4868);
+  assert.equal(JSON.parse(index_pois(pois.flatMap(p => [p.lat, p.lon]))).count, pois.length);
+  const query = JSON.parse(queryRaw), truth = JSON.parse(truthRaw);
+  const vec = (lat, lon) => { const p = lat * Math.PI / 180, l = lon * Math.PI / 180; return [Math.cos(p)*Math.cos(l), Math.cos(p)*Math.sin(l), Math.sin(p)]; };
+  const vs = pois.map(p => vec(p.lat, p.lon));
+  let q = 0;
+  for (const center of query.centers) for (const radius of query.radii_m) {
+    const r = JSON.parse(query_pois(center.lat, center.lon, radius));
+    assert.ifError(r.error);
+    const a = vec(center.lat, center.lon);
+    const expected = vs.flatMap((b, i) => {
+      const x = a[1]*b[2]-a[2]*b[1], y = a[2]*b[0]-a[0]*b[2], z = a[0]*b[1]-a[1]*b[0];
+      const metres = 6371010 * Math.atan2(Math.hypot(x,y,z), a[0]*b[0]+a[1]*b[1]+a[2]*b[2]);
+      return metres <= radius ? [i] : [];
+    });
+    const candidates = new Set(r.candidates), hits = new Set(r.hits.map(h => h.index));
+    assert.equal(candidates.size, r.candidates.length);
+    assert.equal(hits.size, r.hits.length);
+    for (const i of expected) { assert.ok(candidates.has(i), `candidate miss ${q}`); assert.ok(hits.has(i), `result miss ${q}`); }
+    assert.equal(hits.size, expected.length);
+    const digest = sha([...hits].map(i => pois[i].id).sort().map(id => id + "\n").join(""));
+    assert.equal(hits.size, truth.queries[q].count);
+    assert.equal(digest, truth.queries[q].ids_sha256);
+    q++;
+  }
+  assert.equal(q, 30);
+  console.log("PASS: M8 MoonBit JS 30/30 count and ID SHA; zero candidate and result misses");
+}

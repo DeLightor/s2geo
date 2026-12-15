@@ -2,7 +2,11 @@
 package "DeLightor/s2geo/examples/map-demo/bridge"
 
 // Values
+pub fn index_pois(FixedArray[Double]) -> String
+
 pub fn point(Double, Double, Int32) -> String
+
+pub fn query_pois(Double, Double, Double) -> String
 
 pub fn radius_search(Double, Double, Double, Int32, Int32, Int32) -> String
 

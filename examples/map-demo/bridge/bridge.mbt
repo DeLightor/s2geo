@@ -109,6 +109,105 @@ fn distance(
 }
 
 ///|
+priv struct PoiEntry {
+  cell : UInt64
+  lat : Double
+  lng : Double
+  index : Int32
+}
+
+///|
+let poi_index : Array[PoiEntry] = []
+
+///|
+#export_name("index_pois")
+pub fn index_pois(coordinates : FixedArray[Double]) -> String {
+  if coordinates.length() % 2 != 0 || coordinates.length() == 0 {
+    return "{\"error\":\"Expected coordinate pairs\"}"
+  }
+  let entries : Array[PoiEntry] = []
+  for i in 0..<(coordinates.length() / 2) {
+    let lat = coordinates[i * 2]
+    let lng = coordinates[i * 2 + 1]
+    let ll = match @s2geo.LatLng::from_degrees(lat, lng) {
+      Ok(value) => value
+      Err(_) => return "{\"error\":\"Invalid coordinates\"}"
+    }
+    entries.push({
+      cell: @s2geo.CellId::from_lat_lng(ll).raw(),
+      lat,
+      lng,
+      index: i,
+    })
+  }
+  entries.sort_by((a, b) => a.cell.compare(b.cell))
+  poi_index.clear()
+  for entry in entries {
+    poi_index.push(entry)
+  }
+  "{\"count\":\{poi_index.length()}}"
+}
+
+///|
+#export_name("query_pois")
+pub fn query_pois(lat : Double, lng : Double, radius : Double) -> String {
+  let center = match @s2geo.LatLng::from_degrees(lat, lng) {
+    Ok(value) => value
+    Err(_) => return "{\"error\":\"Invalid center coordinates\"}"
+  }
+  if radius.is_nan() || radius.is_inf() || radius < 0.0 || radius > 20000000.0 {
+    return "{\"error\":\"Invalid radius\"}"
+  }
+  let v = vector(center.lat_degrees(), center.lng_degrees())
+  let (x, y, z) = v
+  let p = @s2geo.Point3::new(x, y, z).unwrap()
+  let angle = @s2geo.Angle::from_nonnegative_radians(
+    (radius + 1.0.max(radius * 0.001)) / 6371010.0,
+  ).unwrap()
+  let cap = @s2geo.Cap::from_center_angle(p, angle).unwrap()
+  let cover = coverer(0, 20, 8).unwrap()
+  let cells = match cover.cover_cap(cap) {
+    Ok(value) => value.cell_ids()
+    Err(_) => return "{\"error\":\"Cover exceeded resource budget\"}"
+  }
+  let mut candidate_json = "["
+  let mut hit_json = "["
+  let mut candidates = 0
+  let mut hits = 0
+  for cell in cells {
+    let mut lo = 0
+    let mut hi = poi_index.length()
+    while lo < hi {
+      let mid = (lo + hi) / 2
+      if poi_index[mid].cell < cell.range_min() {
+        lo = mid + 1
+      } else {
+        hi = mid
+      }
+    }
+    while lo < poi_index.length() && poi_index[lo].cell <= cell.range_max() {
+      let entry = poi_index[lo]
+      if candidates > 0 {
+        candidate_json = candidate_json + ","
+      }
+      candidate_json = candidate_json + "\{entry.index}"
+      candidates = candidates + 1
+      let metres = distance(v, vector(entry.lat, entry.lng))
+      if metres <= radius {
+        if hits > 0 {
+          hit_json = hit_json + ","
+        }
+        hit_json = hit_json +
+          "{\"index\":\{entry.index},\"distance_m\":\{metres}}"
+        hits = hits + 1
+      }
+      lo = lo + 1
+    }
+  }
+  "{\"cells\":\{cells_json(cells)},\"candidates\":\{candidate_json}],\"hits\":\{hit_json}],\"false_positives\":\{candidates - hits}}"
+}
+
+///|
 #export_name("radius_search")
 pub fn radius_search(
   lat : Double,

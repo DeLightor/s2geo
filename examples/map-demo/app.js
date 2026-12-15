@@ -1,9 +1,13 @@
 // Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
-import { point, rectangle, radius_search } from "../../_build/map-demo/bridge.mjs";
+import { point, rectangle, index_pois, query_pois } from "../../_build/map-demo/bridge.mjs";
+import { parseJSONL } from "./poi-data.mjs";
 
 const $ = id => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
-const state = { lat: 0, lng: 0, mode: "cell" };
+const syntheticCoords = [[0,0],[0.01,0.01],[-0.02,0.03],[0.2,-0.2],[1,1],[37.77,-122.42],[37.78,-122.4],[40.71,-74],[51.5,-0.12],[35.68,139.69],[-33.86,151.21],[24,118],[-17,179.8],[-17,-179.8],[-16.99,179.81],[48.86,2.35],[19.43,-99.13],[64.15,-21.94],[-23.55,-46.63],[28.61,77.2]];
+const synthetic = syntheticCoords.map(([lat, lon], i) => ({id:`synthetic-${i}`, name:`Synthetic ${i+1}`, category:"synthetic", subtype:"point", lat, lon}));
+const state = { lat: 0, lng: 0, mode: "cell", records: synthetic, external: false, view: {x:0,y:0,w:1000,h:500}, loadError: "" };
+index_pois(synthetic.flatMap(p => [p.lat, p.lon]));
 const styles = {
   land: { fill: "#e5ebd9", stroke: "#91b2a4", "stroke-width": "1.3" },
   selected: { fill: "#e5925b", "fill-opacity": ".36", stroke: "#ba4e27", "stroke-width": "1.7" },
@@ -73,22 +77,27 @@ function cell(cellData, style) {
 }
 function cross(lng, lat) {
   const [x, y] = xy(lng, lat);
-  node("circle", { cx: x, cy: y, r: 6, fill: "#f8f6e9", stroke: "#b44b2b", "stroke-width": "2" });
-  node("path", { d: `M${x-9},${y}h18 M${x},${y-9}v18`, stroke: "#b44b2b", "stroke-width": "1" });
+  const k = state.view.w / 1000;
+  node("circle", { cx: x, cy: y, r: 6*k, fill: "#f8f6e9", stroke: "#b44b2b", "stroke-width": "2", "vector-effect":"non-scaling-stroke" });
+  node("path", { d: `M${x-9*k},${y}h${18*k} M${x},${y-9*k}v${18*k}`, stroke: "#b44b2b", "stroke-width": "1", "vector-effect":"non-scaling-stroke" });
 }
 function background() {
   const map = $("map"); map.replaceChildren();
   node("rect", { x: 0, y: 0, width: 1000, height: 500, fill: "#c9e2d8" });
-  for (let lat = -60; lat <= 60; lat += 30) {
-    const [, y] = xy(0, lat); node("path", { d: `M0,${y}H1000`, stroke: "#a8c8bc", "stroke-width": ".7" });
+  const desiredDegrees = state.view.w * 360 / 1000 / 8;
+  const power = 10 ** Math.floor(Math.log10(desiredDegrees));
+  const step = [1,2,5,10].map(n => n*power).find(n => n >= desiredDegrees);
+  const v=state.view, west=Math.max(-180,v.x/1000*360-180), east=Math.min(180,(v.x+v.w)/1000*360-180);
+  const north=Math.min(90,90-v.y/500*180), south=Math.max(-90,90-(v.y+v.h)/500*180);
+  for (let lat = Math.ceil(south / step)*step; lat <= north; lat += step) {
+    const [, y] = xy(0, lat); node("path", { d: `M0,${y}H1000`, stroke: "#a8c8bc", "stroke-width": ".7", "vector-effect": "non-scaling-stroke" });
   }
-  for (let lng = -150; lng <= 150; lng += 30) {
-    const [x] = xy(lng, 0); node("path", { d: `M${x},0V500`, stroke: "#a8c8bc", "stroke-width": ".7" });
+  for (let lng = Math.ceil(west / step)*step; lng <= east; lng += step) {
+    const [x] = xy(lng, 0); node("path", { d: `M${x},0V500`, stroke: "#a8c8bc", "stroke-width": ".7", "vector-effect": "non-scaling-stroke" });
+    const label=node("text", {x:x+v.w*.004,y:v.y+v.h*.98,fill:"#486e63","font-family":"monospace","font-size":v.w*.009}); label.textContent=`${Number(lng.toFixed(4))}°`;
   }
-  for (const shape of coasts) polygon(shape, styles.land);
-  for (const lng of [-180, -120, -60, 0, 60, 120, 180]) {
-    const [x] = xy(lng, 0); const t = node("text", { x: Math.max(4, Math.min(x + 4, 975)), y: 491, fill: "#64867a", "font-family": "monospace", "font-size": "9" }); t.textContent = `${lng}°`;
-  }
+  for (const shape of coasts.slice(0, -1)) polygon(shape, styles.land);
+  node("polygon", { points: coasts.at(-1).map(([lng,lat]) => xy(lng,lat).join(",")).join(" "), ...styles.land, "vector-effect":"non-scaling-stroke" });
 }
 function metric(label, value, large = false) {
   const row = document.createElement("div"); row.className = "metric";
@@ -116,8 +125,11 @@ function render() {
   $("selected-lng").textContent = `${state.lng.toFixed(5)}°`;
   const level = readNumber("level"), min = readNumber("min-level"), max = readNumber("max-level"), limit = readNumber("max-cells");
   $("level-value").textContent = String(level).padStart(2, "0");
-  $("results").replaceChildren(); $("error").hidden = true; background();
+  $("query-lat").value = state.lat; $("query-lng").value = state.lng;
+  $("results").replaceChildren(); $("error").hidden = !state.loadError; $("error").textContent = state.loadError; background();
   try {
+    const markerScale = state.view.w / 1000;
+    for (const p of state.records) { const [x,y] = xy(p.lon,p.lat); node("circle", {cx:x,cy:y,r:2.5*markerScale,fill:"#6b8182"}); }
     if (![level, min, max, limit].every(Number.isInteger) || min < 0 || max > 30 || min > max || limit < 1 || limit > 64) throw Error("Choose valid cover levels (0–30) and 1–64 cells.");
     const selected = JSON.parse(point(state.lat, state.lng, level));
     if (selected.error) throw Error(selected.error);
@@ -143,21 +155,32 @@ function render() {
       metric("LEVEL RANGE", `${min}–${max}`);
       tokens("COVER CELL TOKENS", result.cells.map(c => c.token));
     } else {
+      if (state.loadError || !state.records.length) throw Error(state.loadError || "Load valid points before querying.");
       const radius = readNumber("radius");
-      const result = JSON.parse(radius_search(state.lat, state.lng, radius, min, max, limit));
+      const start = performance.now();
+      const result = JSON.parse(query_pois(state.lat, state.lng, radius));
+      const elapsed = performance.now() - start;
       if (result.error) throw Error(result.error);
       for (const c of result.cells) cell(c, styles.cover);
       polygon(circlePoints(state.lat, state.lng, radius), styles.circle);
-      for (const p of result.points) {
-        const [x,y] = xy(p.lng,p.lat);
-        node("circle", { cx:x, cy:y, r:p.hit ? 4.5 : 3, fill:p.hit ? "#00796a" : p.candidate ? "#df9235" : "#6b8182", stroke:"#f5f4ea", "stroke-width":"1" });
+      const candidates = new Set(result.candidates), hits = new Set(result.hits.map(h => h.index));
+      const k = state.view.w / 1000;
+      for (const i of candidates) {
+        const p = state.records[i], [x,y] = xy(p.lon,p.lat);
+        node("circle", { cx:x, cy:y, r:(hits.has(i) ? 4.5 : 3)*k, fill:hits.has(i) ? "#00796a" : candidates.has(i) ? "#df9235" : "#6b8182", stroke:"#f5f4ea", "stroke-width":".7", "vector-effect":"non-scaling-stroke" });
       }
       metric("COVERING CELLS", result.cells.length, true);
-      metric("CANDIDATE POINTS", result.candidates);
+      metric("TOTAL → CANDIDATES → HITS", `${state.records.length} → ${result.candidates.length} → ${result.hits.length}`);
       metric("FALSE POSITIVES", result.false_positives);
-      metric("EXACT HITS", result.hits);
-      metric("MISSED BY COVER", result.missed);
+      metric("QUERY TIME", `${elapsed.toFixed(2)} ms`);
       tokens("COVER CELL TOKENS", result.cells.map(c => c.token));
+      const title = document.createElement("div"); title.className = "token-label"; title.textContent = result.hits.length ? `EXACT HITS (${result.hits.length})` : "NO POINTS WITHIN RADIUS"; $("results").appendChild(title);
+      const list = document.createElement("ol"); list.className = "hit-list";
+      for (const h of result.hits.sort((a,b) => a.distance_m - b.distance_m).slice(0, 200)) {
+        const p = state.records[h.index], li = document.createElement("li"); li.textContent = `${p.name} · ${p.category} / ${p.subtype} · ${h.distance_m.toFixed(1)} m`; list.appendChild(li);
+      }
+      $("results").appendChild(list);
+      if (result.hits.length > 200) tokens("DISPLAY LIMIT", [`Showing 200 of ${result.hits.length}`]);
     }
     cross(state.lng, state.lat); $("result-badge").textContent = "COMPUTED";
   } catch (error) {
@@ -167,18 +190,53 @@ function render() {
 }
 function mapPosition(event) {
   const rect = $("map").getBoundingClientRect();
-  return { lng: Math.max(-180, Math.min(180, (event.clientX - rect.left) / rect.width * 360 - 180)), lat: Math.max(-90, Math.min(90, 90 - (event.clientY - rect.top) / rect.height * 180)) };
+  const v = state.view, x = v.x + (event.clientX - rect.left) / rect.width * v.w, y = v.y + (event.clientY - rect.top) / rect.height * v.h;
+  return { lng: Math.max(-180, Math.min(180, x / 1000 * 360 - 180)), lat: Math.max(-90, Math.min(90, 90 - y / 500 * 180)) };
 }
-$("map").addEventListener("pointermove", event => { const p = mapPosition(event); $("hover").textContent = `${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; });
-$("map").addEventListener("click", event => { Object.assign(state, mapPosition(event)); render(); });
+function applyView() { const v=state.view; $("map").setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); }
+function zoom(factor) { const v=state.view, w=Math.max(0.4,Math.min(1000,v.w*factor)), h=w/2; v.x+=(v.w-w)/2; v.y+=(v.h-h)/2; v.w=w; v.h=h; applyView(); render(); }
+function fit() { if (state.external) { const [x,y]=xy(118.10,24.55); state.view={x:x-1.1,y:y-0.55,w:2.2,h:1.1}; } else state.view={x:0,y:0,w:1000,h:500}; applyView(); render(); }
+let drag = null;
+$("map").addEventListener("pointerdown", e => { if (e.button !== 0) return; drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false}; e.currentTarget.setPointerCapture(e.pointerId); });
+$("map").addEventListener("pointermove", e => { const p=mapPosition(e); $("hover").textContent=`${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; if (!drag) return; if (Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5) drag.moved=true; if (drag.moved) { const rect=$("map").getBoundingClientRect(); state.view.x-=(e.clientX-drag.x)/rect.width*state.view.w; state.view.y-=(e.clientY-drag.y)/rect.height*state.view.h; applyView(); } drag.x=e.clientX; drag.y=e.clientY; });
+$("map").addEventListener("pointerup", e => { if (!drag) return; if (!drag.moved) { Object.assign(state,mapPosition(e)); render(); } drag=null; });
+$("map").addEventListener("pointercancel", () => { drag=null; });
+$("map").addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.75 : 1.333333); }, {passive:false});
+$("zoom-in").addEventListener("click", () => zoom(0.5)); $("zoom-out").addEventListener("click", () => zoom(2)); $("fit-view").addEventListener("click", fit);
 $("reset-point").addEventListener("click", () => { state.lat = 0; state.lng = 0; render(); });
 for (const button of document.querySelectorAll("[data-mode]")) button.addEventListener("click", () => {
   state.mode = button.dataset.mode;
   for (const other of document.querySelectorAll("[data-mode]")) other.classList.toggle("active", other === button);
   $("viewport-controls").hidden = state.mode !== "viewport";
   $("radius-controls").hidden = state.mode !== "radius";
+  document.querySelector(".level-label").hidden = state.mode !== "cell";
   render();
 });
 for (const id of ["level","min-level","max-level","max-cells","south","west","north","east","radius"]) $(id).addEventListener("input", render);
+for (const id of ["query-lat", "query-lng"]) $(id).addEventListener("change", () => {
+  const lat=readNumber("query-lat"), lng=readNumber("query-lng");
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || !$("query-lat").value || !$("query-lng").value) { $("error").hidden=false; $("error").textContent="Enter valid latitude and longitude."; return; }
+  state.lat=lat; state.lng=lng; render();
+});
+for (const button of document.querySelectorAll("[data-radius]")) button.addEventListener("click", () => { $("radius").value=button.dataset.radius; render(); });
+$("poi-file").addEventListener("change", async event => {
+  const file=event.target.files[0]; if (!file) return;
+  const start=performance.now();
+  try {
+    const bytes=await file.arrayBuffer();
+    const records=parseJSONL(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
+    const indexed=JSON.parse(index_pois(records.flatMap(p => [p.lat,p.lon])));
+    if (indexed.error || indexed.count !== records.length) throw Error(indexed.error || "Index build failed.");
+    let digest="SHA-256 unavailable";
+    if (globalThis.crypto?.subtle) { const hash=await crypto.subtle.digest("SHA-256",bytes); const hex=[...new Uint8Array(hash)].map(x => x.toString(16).padStart(2,"0")).join(""); digest=hex === "ed97300e15168079c561706b0473a373a9254a3bb111f3cf152d094a7a04d1b8" ? "M8 SHA-256 verified" : `SHA-256 ${hex} (not M8 fingerprint)`; }
+    state.records=records; state.external=true; state.loadError=""; state.lat=24.55; state.lng=118.10;
+    $("data-status").textContent=`${records.length} local points · ${(performance.now()-start).toFixed(1)} ms · ${digest}`;
+    $("attribution").hidden=false; fit();
+  } catch (error) {
+    state.records=[]; state.external=false; state.loadError=`File not loaded: ${error.message}`;
+    $("data-status").textContent="No data loaded. Select a valid file or explicitly choose synthetic points."; $("attribution").hidden=true; render();
+  }
+});
+$("synthetic").addEventListener("click", () => { index_pois(synthetic.flatMap(p => [p.lat,p.lon])); state.records=synthetic; state.external=false; state.loadError=""; $("poi-file").value=""; $("data-status").textContent="20 synthetic points · no external data loaded"; $("attribution").hidden=true; fit(); });
 $("dateline").addEventListener("click", () => { $("south").value = -22; $("west").value = 170; $("north").value = -10; $("east").value = -170; render(); });
 render();

@@ -99,8 +99,18 @@ MoonBit JS bridge under ignored `_build/`; the smoke test loads that same
 module. Click the schematic world map to inspect a leaf, parent and edge
 neighbors; change the level or covering settings; choose **Viewport** and its
 Fiji preset for a date-line crossing; or select **Radius** to see candidate
-and exact-hit synthetic points. All data is deterministic and synthetic, with
-no external tiles, CDN or network dependency. Stop the server with Ctrl-C.
+and exact-hit synthetic points. Use the local file control to explicitly load a
+JSONL file with `id`, `name`, `category`, `subtype`, `lat` and `lon` on each
+line. The file stays in the browser; attribution and the dataset fingerprint
+are displayed after loading. Use the wheel or +/− buttons to zoom, drag to pan,
+and Reset / Fit to return to the world or the loaded Xiamen view. Radius search
+uses a MoonBit-built sorted CellId index, the fixed 0–20 / eight-cell covering,
+and an exact spherical distance filter. No external tiles, CDN, or uploads are
+used. Stop the server with Ctrl-C.
+
+The default smoke test uses only synthetic points. To also check the optional
+external M8 data and truth, set `S2GEO_M8_POI_JSONL`, `S2GEO_M8_QUERY_SET`, and
+`S2GEO_M8_TRUTH` to the corresponding local files before running the smoke test.
 
 ## What it does
 

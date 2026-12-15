@@ -146,12 +146,9 @@ pub fn CellId::from_point(p : Point3) -> CellId {
 pub fn CellId::from_lat_lng(ll : LatLng) -> CellId {
   let lat = ll.lat * (3.141592653589793 / 180.0)
   let lng = ll.lng * (3.141592653589793 / 180.0)
-  let cos_lat = go_trig(lat, true)
-  CellId::from_point({
-    x: go_trig(lng, true) * cos_lat,
-    y: go_trig(lng, false) * cos_lat,
-    z: go_trig(lat, false),
-  })
+  let (sin_lat, cos_lat) = go_sincos(lat)
+  let (sin_lng, cos_lng) = go_sincos(lng)
+  CellId::from_point({ x: cos_lng * cos_lat, y: sin_lng * cos_lat, z: sin_lat, })
 }
 
 ///|

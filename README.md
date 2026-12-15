@@ -11,7 +11,7 @@ These static diagrams come from actual `s2geo` covering cell vertices; their ren
 
 ## Installation
 
-The library is published on [mooncakes.io](https://mooncakes.io/docs/#/DeLightor/s2geo). Add it to an existing MoonBit module:
+Version **0.1.0** is published on [mooncakes.io](https://mooncakes.io/docs/#/DeLightor/s2geo) and contains the core library for native, JavaScript and Wasm-GC. The current source checkout also contains subsequent optimizations, examples, the offline comparison map and verification scripts; these are not all part of the published package. Add the published version to an existing MoonBit module:
 
 ```sh
 moon add DeLightor/s2geo
@@ -105,7 +105,7 @@ line. The file stays in the browser; attribution and the dataset fingerprint
 are displayed after loading. Use the wheel or +/− buttons to zoom, drag to pan,
 and Reset / Fit to return to the world or the loaded Xiamen view. Radius search compares independently built MoonBit and Go sorted CellId indexes, the fixed 0–20 / eight-cell covering,
 and an exact spherical distance filter. No external tiles, CDN, or uploads are
-used. Stop the server with Ctrl-C.
+used. The two rows show single-query results; click **Run benchmark** for an optional warmup and six alternating batches of 200 parsed queries per engine, without drawing. Results are measured on your device and are invalidated when inputs change. The Go Wasm measurement includes the JS/Wasm boundary and runtime overhead, so the two browser environments differ. Stop the server with Ctrl-C.
 
 The default smoke test uses only synthetic points. To also check the optional
 external M8 data and truth, set `S2GEO_M8_POI_JSONL`, `S2GEO_M8_QUERY_SET`, and
@@ -126,6 +126,10 @@ The [CI workflow](.github/workflows/ci.yml) configures nine jobs: one hygiene-an
 The differential gate compares against the pinned Go reference. For L1, it identifies reference-unstable inputs by asking the oracle for neighboring latitude/longitude values at ±1 ULP. Stable cases and the encoding opcodes are checked exactly; unstable leaf IDs must match the reference cell or a level-30 neighbor, and leaf-derived opcodes are skipped for those cases. The count depends on the oracle platform and is reported by the gate. Reproduce it with `python3 -B scripts/diff_gate.py --tier L1 --seed 20261212 --targets native,js,wasm-gc`.
 
 [The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` with the required toolchain on `PATH` to reproduce them. The [real POI benchmark](docs/real-poi-benchmark.md) uses external ODbL data and explains the separately supplied inputs.
+
+### Native release performance (specific workload)
+
+On the same machine, the M10 five-round median for 4,868 Xiamen POIs, 30 queries and `max_cells=8` was **23,101 QPS for MoonBit** versus **35,060 QPS for Go S2**, with a brute-force scan at **7,792 QPS**. Peak RSS was 3.88 MiB and 10.27 MiB respectively for MoonBit and Go. The older MoonBit baseline before optimization (`33288fb`) was 9,638 QPS; the current measurement is 2.40× that baseline. These native release measurements are distinct from the browser's MoonBit JS versus Go S2 Wasm comparison. For the current browser and device, build and open the offline map above and run its optional benchmark; no browser scores are assumed here.
 
 ## Choosing a grid
 

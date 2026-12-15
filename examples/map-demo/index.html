@@ -17,16 +17,16 @@
   <main>
     <section class="map-panel" aria-label="Interactive world map">
       <div class="map-top"><div><span class="section-no">01 / MAP</span><h2>Explore the sphere</h2></div><div class="map-instruction">CLICK THE MAP TO SET A POINT <span>↘</span></div></div>
-      <div class="map-wrap"><svg id="map" viewBox="0 0 1000 500" role="img" aria-label="World map: click to select latitude and longitude" tabindex="0"></svg><div class="map-coordinate" id="hover">MOVE OVER THE MAP</div><div class="map-tools"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="fit-view" type="button">RESET / FIT</button></div></div>
+      <div class="map-wrap"><svg id="map" viewBox="0 0 1000 500" preserveAspectRatio="none" role="img" aria-label="World map: click to select latitude and longitude" tabindex="0"></svg><div class="map-coordinate" id="hover">MOVE OVER THE MAP</div><div class="map-tools"><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="fit-view" type="button">RESET / FIT</button></div></div>
       <div class="map-bottom"><span>SCHEMATIC COASTLINES · EQUIRECTANGULAR</span><span>−180° <b>↔</b> +180°</span></div>
       <div class="legend"><span><i class="swatch picked"></i>Selected cell</span><span><i class="swatch adjacent"></i>Edge neighbor</span><span><i class="swatch covered"></i>Covering</span><span><i class="dot hit"></i>Exact hit</span><span><i class="dot candidate"></i>Candidate</span><span><i class="dot sample"></i>Synthetic point</span></div>
-      <div class="result-area"><div class="section-title"><span>RESULTS</span><span id="result-badge" class="badge">READY</span></div><p id="error" class="error" role="alert" hidden></p><div id="results" aria-live="polite"></div></div>
+      <div class="result-area"><div class="section-title"><span>RESULTS</span><span id="result-badge" class="badge">READY</span></div><p id="error" class="error" role="alert" hidden></p><div id="results" aria-live="polite"></div><div class="benchmark"><button id="run-benchmark" type="button">Run benchmark</button><span>可选 · 多轮批量计时，与上方单次查询分开</span><p id="benchmark-output" role="status"></p></div></div>
     </section>
     <aside class="side-panel">
       <div class="side-head"><span class="section-no">02 / CONTROLS</span><span>LIVE S2 COMPUTATION</span></div>
-      <div class="tabs" role="tablist" aria-label="Analysis mode"><button class="active" type="button" data-mode="cell">Cell</button><button type="button" data-mode="viewport">Viewport</button><button type="button" data-mode="radius">Radius</button></div>
+      <div class="tabs" role="tablist" aria-label="Analysis mode"><button type="button" data-mode="cell">Cell</button><button type="button" data-mode="viewport">Viewport</button><button class="active" type="button" data-mode="radius">Radius</button></div>
       <div class="coordinates"><div><span>SELECTED LAT</span><strong id="selected-lat">0.00000°</strong></div><div><span>SELECTED LNG</span><strong id="selected-lng">0.00000°</strong></div><button type="button" id="reset-point" title="Set point to the origin">↺</button></div>
-      <label class="control level-label" for="level"><span>Inspection level <output id="level-value">08</output></span><input id="level" type="range" min="0" max="30" value="8"></label>
+      <label class="control level-label" for="level" hidden><span>Inspection level <output id="level-value">08</output></span><input id="level" type="range" min="0" max="30" value="8"></label>
       <div class="rule"></div>
       <div id="cover-controls" hidden><div class="section-title"><span>COVER SETTINGS</span><span class="tiny">BOUNDED WORK</span></div>
       <div class="triple"><label>MIN LEVEL<input id="min-level" type="number" min="0" max="30" value="0"></label><label>MAX LEVEL<input id="max-level" type="number" min="0" max="30" value="10"></label><label>MAX CELLS<input id="max-cells" type="number" min="1" max="64" value="12"></label></div>
@@ -35,7 +35,7 @@
         <div class="bounds"><label>SOUTH<input id="south" type="number" min="-90" max="90" step="0.1" value="-22"></label><label>WEST<input id="west" type="number" min="-180" max="180" step="0.1" value="170"></label><label>NORTH<input id="north" type="number" min="-90" max="90" step="0.1" value="-10"></label><label>EAST<input id="east" type="number" min="-180" max="180" step="0.1" value="-170"></label></div>
         <p class="hint">West &gt; east crosses the ±180° date line.</p>
       </div>
-      <div id="radius-controls" class="mode-controls" hidden>
+      <div id="radius-controls" class="mode-controls">
         <div class="section-title"><span>SEARCH RADIUS</span><span class="tiny">METRES ON SPHERE</span></div>
         <div class="radius-presets"><button type="button" data-radius="500">500 m</button><button type="button" data-radius="2000">2 km</button><button type="button" data-radius="5000">5 km</button></div>
         <div class="bounds"><label>RADIUS (M)<input id="radius" type="number" min="0" max="20000000" value="5000"></label><label>LATITUDE<input id="query-lat" type="number" min="-90" max="90" step="any" value="0"></label><label>LONGITUDE<input id="query-lng" type="number" min="-180" max="180" step="any" value="0"></label></div>

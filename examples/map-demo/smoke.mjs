@@ -118,3 +118,18 @@ if (paths.some(Boolean)) {
   assert.equal(q, 30);
   console.log("PASS: M8 MoonBit JS and Go Wasm 30/30 count and ID SHA; zero candidate and result misses");
 }
+
+// Benchmark protocol: actual bridge calls parse JSON and retain equivalent hit IDs.
+const { runBenchmark, summarize, BenchmarkController } = await import("./bench.mjs");
+assert.deepEqual(summarize([4, 1, 3, 2]), { median: 2.5, min: 1, max: 4 });
+const order = [];
+const benchmark = await runBenchmark({ moon: (...a) => { order.push("moon"); return query_pois(...a); }, go: (...a) => { order.push("go"); return go_query_pois(...a); }, args: [-17, 179.8, 50000], warmup: 0, rounds: 6, iterations: 200, yieldControl: async () => {} });
+assert.equal(benchmark.iterations, 1200);
+assert.deepEqual(Array.from({length: 12}, (_, i) => order[i * 200]), ["moon", "go", "go", "moon", "moon", "go", "go", "moon", "moon", "go", "go", "moon"]);
+assert.equal(benchmark.consistent, true);
+const controller = new BenchmarkController();
+await assert.rejects(runBenchmark({ moon: () => '{', go: () => '{}', args: [], controller, yieldControl: async () => {} }));
+const pending = runBenchmark({ moon: query_pois, go: go_query_pois, args: [-17, 179.8, 50000], controller, yieldControl: async () => controller.invalidate() });
+await assert.rejects(pending, /cancel/i);
+assert.equal((await runBenchmark({ moon: query_pois, go: go_query_pois, args: [-17, 179.8, 50000], controller, yieldControl: async () => {} })).consistent, true);
+console.log("PASS: benchmark order, 1200 parsed calls per engine, statistics, cancellation and recovery");

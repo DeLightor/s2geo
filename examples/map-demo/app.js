@@ -1,6 +1,7 @@
 // Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 import { point, rectangle, index_pois, query_pois } from "../../_build/map-demo/bridge.mjs";
 import { parseJSONL } from "./poi-data.mjs";
+import { runBenchmark, BenchmarkController } from "./bench.mjs";
 
 const go = new Go();
 const wasm = await WebAssembly.instantiateStreaming(fetch("../../_build/map-demo/go-s2.wasm"), go.importObject);
@@ -10,9 +11,11 @@ const $ = id => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
 const syntheticCoords = [[0,0],[0.01,0.01],[-0.02,0.03],[0.2,-0.2],[1,1],[37.77,-122.42],[37.78,-122.4],[40.71,-74],[51.5,-0.12],[35.68,139.69],[-33.86,151.21],[24,118],[-17,179.8],[-17,-179.8],[-16.99,179.81],[48.86,2.35],[19.43,-99.13],[64.15,-21.94],[-23.55,-46.63],[28.61,77.2]];
 const synthetic = syntheticCoords.map(([lat, lon], i) => ({id:`synthetic-${i}`, name:`Synthetic ${i+1}`, category:"synthetic", subtype:"point", lat, lon}));
-const state = { lat: 0, lng: 0, mode: "cell", records: synthetic, external: false, view: {x:0,y:0,w:1000,h:500}, loadError: "" };
+const state = { lat: 0, lng: 0, mode: "radius", records: synthetic, external: false, view: {x:0,y:0,w:1000,h:500}, loadError: "" };
 index_pois(synthetic.flatMap(p => [p.lat, p.lon]));
 go_index_pois(synthetic.flatMap(p => [p.lat, p.lon]));
+const benchmarkController = new BenchmarkController();
+function invalidateBenchmark() { benchmarkController.invalidate(); $("benchmark-output").textContent = ""; }
 const styles = {
   land: { fill: "#e5ebd9", stroke: "#91b2a4", "stroke-width": "1.3" },
   selected: { fill: "#e5925b", "fill-opacity": ".36", stroke: "#ba4e27", "stroke-width": "1.7" },
@@ -99,7 +102,7 @@ function background() {
   }
   for (let lng = Math.ceil(west / step)*step; lng <= east; lng += step) {
     const [x] = xy(lng, 0); node("path", { d: `M${x},0V500`, stroke: "#a8c8bc", "stroke-width": ".7", "vector-effect": "non-scaling-stroke" });
-    const label=node("text", {x:x+v.w*.004,y:v.y+v.h*.98,fill:"#486e63","font-family":"monospace","font-size":v.w*.009}); label.textContent=`${Number(lng.toFixed(4))}°`;
+    const label=node("text", {x:x-(lng >= east-step*.1 ? v.w*.004 : -v.w*.004),"text-anchor":lng >= east-step*.1 ? "end" : "start",y:v.y+v.h*.98,fill:"#486e63","font-family":"monospace","font-size":v.w*.009}); label.textContent=`${Number(lng.toFixed(4))}°`;
   }
   for (const shape of coasts.slice(0, -1)) polygon(shape, styles.land);
   node("polygon", { points: coasts.at(-1).map(([lng,lat]) => xy(lng,lat).join(",")).join(" "), ...styles.land, "vector-effect":"non-scaling-stroke" });
@@ -120,19 +123,18 @@ function compareResults(moon, goResult, moonMs, goMs) {
   const goIds = new Set(goResult.hits.map(h => state.records[h.index].id));
   const onlyMoon = [...moonIds].filter(id => !goIds.has(id));
   const onlyGo = [...goIds].filter(id => !moonIds.has(id));
-  const comparison = document.createElement("p");
-  comparison.className = onlyMoon.length || onlyGo.length ? "comparison mismatch" : "comparison";
-  comparison.textContent = onlyMoon.length || onlyGo.length ? `命中差异：MoonBit 独有 ${onlyMoon.length} (${onlyMoon.join(", ") || "—"})；Go 独有 ${onlyGo.length} (${onlyGo.join(", ") || "—"})` : "两边命中一致";
-  $("results").append(comparison);
-  for (const [title, result, elapsed] of [["MoonBit s2geo · JS", moon, moonMs], ["Go S2 · Wasm", goResult, goMs]]) {
+  const status = onlyMoon.length || onlyGo.length ? `差异：MoonBit 独有 ${onlyMoon.length} (${onlyMoon.join(", ") || "—"})；Go 独有 ${onlyGo.length} (${onlyGo.join(", ") || "—"})` : "两边命中一致";
+  for (const [title, result, elapsed] of [["MoonBit JS", moon, moonMs], ["Go S2 Wasm", goResult, goMs]]) {
     const block = document.createElement("section"); block.className = "engine-result";
     const heading = document.createElement("h3"); heading.textContent = title; block.append(heading);
-    const summary = document.createElement("p"); summary.textContent = `Exact hits ${result.hits.length} · Candidates ${result.candidates.length} · False positives ${result.false_positives} · Covering cells ${result.cells.length} · ${elapsed.toFixed(2)} ms`; block.append(summary);
-    const token = document.createElement("p"); token.className = "engine-tokens"; token.textContent = `TOKENS: ${result.cells.map(c => c.token).join(" · ") || "—"}`; block.append(token);
+    const summary = document.createElement("p"); summary.textContent = `单次 ${elapsed.toFixed(2)} ms · 精确命中 ${result.hits.length} · 候选 ${result.candidates.length} / 误报 ${result.false_positives} · ${status}`; block.append(summary);
+    const details = document.createElement("details"), label = document.createElement("summary"); label.textContent = "命中明细与覆盖 Cell Token"; details.append(label);
+    const token = document.createElement("p"); token.className = "engine-tokens"; token.textContent = `TOKENS: ${result.cells.map(c => c.token).join(" · ") || "—"}`; details.append(token);
     const list = document.createElement("ol"); list.className = "hit-list";
-    for (const h of [...result.hits].sort((a,b) => a.distance_m - b.distance_m).slice(0,200)) { const p=state.records[h.index], li=document.createElement("li"); li.textContent=`${p.name} · ${p.category} / ${p.subtype} · ${h.distance_m.toFixed(1)} m`; list.append(li); }
-    if (!result.hits.length) { const empty=document.createElement("p"); empty.textContent="0 hits · No points within radius"; block.append(empty); } else block.append(list);
-    $("results").append(block);
+    for (const h of [...result.hits].sort((a,b) => a.distance_m - b.distance_m).slice(0,200)) { const p=state.records[h.index], li=document.createElement("li"); li.textContent=`${p.id} · ${p.name} · ${p.category} / ${p.subtype} · ${h.distance_m.toFixed(1)} m`; list.append(li); }
+    if (result.hits.length > 200) { const note=document.createElement("p"); note.textContent="显示最近 200 项"; details.append(note); }
+    if (!result.hits.length) { const empty=document.createElement("p"); empty.textContent="0 hits · No points within radius"; details.append(empty); } else details.append(list);
+    block.append(details); $("results").append(block);
   }
 }
 function circlePoints(lat, lng, radius) {
@@ -216,14 +218,14 @@ function zoom(factor) { const v=state.view, w=Math.max(0.4,Math.min(1000,v.w*fac
 function fit() { if (state.external) { const [x,y]=xy(118.10,24.55); state.view={x:x-1.1,y:y-0.55,w:2.2,h:1.1}; } else state.view={x:0,y:0,w:1000,h:500}; applyView(); render(); }
 let drag = null;
 $("map").addEventListener("pointerdown", e => { if (e.button !== 0) return; drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false}; e.currentTarget.setPointerCapture(e.pointerId); });
-$("map").addEventListener("pointermove", e => { const p=mapPosition(e); $("hover").textContent=`${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; if (!drag) return; if (Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5) drag.moved=true; if (drag.moved) { const rect=$("map").getBoundingClientRect(); state.view.x-=(e.clientX-drag.x)/rect.width*state.view.w; state.view.y-=(e.clientY-drag.y)/rect.height*state.view.h; applyView(); } drag.x=e.clientX; drag.y=e.clientY; });
-$("map").addEventListener("pointerup", e => { if (!drag) return; if (!drag.moved) Object.assign(state,mapPosition(e)); drag=null; render(); });
+$("map").addEventListener("pointermove", e => { const p=mapPosition(e); $("hover").textContent=`${p.lat.toFixed(4)}° LAT / ${p.lng.toFixed(4)}° LNG`; if (!drag) return; if (Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>5) drag.moved=true; if (drag.moved) { const rect=$("map").getBoundingClientRect(); state.view.x-=(e.clientX-drag.x)/rect.width*state.view.w; state.view.y-=(e.clientY-drag.y)/rect.height*state.view.h; applyView(); render(); } drag.x=e.clientX; drag.y=e.clientY; });
+$("map").addEventListener("pointerup", e => { if (!drag) return; if (!drag.moved) { invalidateBenchmark(); Object.assign(state,mapPosition(e)); } drag=null; render(); });
 $("map").addEventListener("pointercancel", () => { drag=null; });
 $("map").addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.75 : 1.333333); }, {passive:false});
 $("zoom-in").addEventListener("click", () => zoom(0.5)); $("zoom-out").addEventListener("click", () => zoom(2)); $("fit-view").addEventListener("click", fit);
-$("reset-point").addEventListener("click", () => { state.lat = 0; state.lng = 0; render(); });
+$("reset-point").addEventListener("click", () => { invalidateBenchmark(); state.lat = 0; state.lng = 0; render(); });
 for (const button of document.querySelectorAll("[data-mode]")) button.addEventListener("click", () => {
-  state.mode = button.dataset.mode;
+  invalidateBenchmark(); state.mode = button.dataset.mode;
   for (const other of document.querySelectorAll("[data-mode]")) other.classList.toggle("active", other === button);
   $("viewport-controls").hidden = state.mode !== "viewport";
   $("cover-controls").hidden = state.mode !== "viewport";
@@ -231,15 +233,15 @@ for (const button of document.querySelectorAll("[data-mode]")) button.addEventLi
   document.querySelector(".level-label").hidden = state.mode !== "cell";
   render();
 });
-for (const id of ["level","min-level","max-level","max-cells","south","west","north","east","radius"]) $(id).addEventListener("input", render);
-for (const id of ["query-lat", "query-lng"]) $(id).addEventListener("change", () => {
+for (const id of ["level","min-level","max-level","max-cells","south","west","north","east","radius"]) $(id).addEventListener("input", () => { invalidateBenchmark(); render(); });
+for (const id of ["query-lat", "query-lng"]) { $(id).addEventListener("input", invalidateBenchmark); $(id).addEventListener("change", () => {
   const lat=readNumber("query-lat"), lng=readNumber("query-lng");
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || !$("query-lat").value || !$("query-lng").value) { $("error").hidden=false; $("error").textContent="Enter valid latitude and longitude."; return; }
   state.lat=lat; state.lng=lng; render();
-});
-for (const button of document.querySelectorAll("[data-radius]")) button.addEventListener("click", () => { $("radius").value=button.dataset.radius; render(); });
+}); }
+for (const button of document.querySelectorAll("[data-radius]")) button.addEventListener("click", () => { invalidateBenchmark(); $("radius").value=button.dataset.radius; render(); });
 $("poi-file").addEventListener("change", async event => {
-  const file=event.target.files[0]; if (!file) return;
+  invalidateBenchmark(); const file=event.target.files[0]; if (!file) return;
   const start=performance.now();
   try {
     const bytes=await file.arrayBuffer();
@@ -258,6 +260,19 @@ $("poi-file").addEventListener("change", async event => {
     $("data-status").textContent="No data loaded. Select a valid file or explicitly choose synthetic points."; $("attribution").hidden=true; render();
   }
 });
-$("synthetic").addEventListener("click", () => { index_pois(synthetic.flatMap(p => [p.lat,p.lon])); go_index_pois(synthetic.flatMap(p => [p.lat,p.lon])); state.records=synthetic; state.external=false; state.loadError=""; $("poi-file").value=""; $("data-status").textContent="20 synthetic points · no external data loaded"; $("attribution").hidden=true; fit(); });
-$("dateline").addEventListener("click", () => { $("south").value = -22; $("west").value = 170; $("north").value = -10; $("east").value = -170; render(); });
+$("synthetic").addEventListener("click", () => { invalidateBenchmark(); index_pois(synthetic.flatMap(p => [p.lat,p.lon])); go_index_pois(synthetic.flatMap(p => [p.lat,p.lon])); state.records=synthetic; state.external=false; state.loadError=""; $("poi-file").value=""; $("data-status").textContent="20 synthetic points · no external data loaded"; $("attribution").hidden=true; fit(); });
+$("dateline").addEventListener("click", () => { invalidateBenchmark(); $("south").value = -22; $("west").value = 170; $("north").value = -10; $("east").value = -170; render(); });
+$("run-benchmark").addEventListener("click", async () => {
+  const button=$("run-benchmark"), output=$("benchmark-output"), version=benchmarkController.version;
+  button.disabled=true; output.textContent="Preparing benchmark…";
+  try {
+    const radius=readNumber("radius"), lat=readNumber("query-lat"), lng=readNumber("query-lng");
+    if (state.mode !== "radius" || state.loadError || !state.records.length || !$("radius").value || !$("query-lat").value || !$("query-lng").value || !Number.isFinite(radius) || radius < 0 || radius > 20000000 || lat !== state.lat || lng !== state.lng) throw Error("Choose Radius mode and valid query inputs and data first.");
+    const result=await runBenchmark({moon:query_pois, go:go_query_pois, args:[lat,lng,radius], controller:benchmarkController, onProgress:(done,total) => { output.textContent=`Running benchmark: ${done}/${total} rounds`; }});
+    if (version !== benchmarkController.version) return;
+    const format=x => `${x.median.toFixed(2)} [${x.min.toFixed(2)}–${x.max.toFixed(2)}] ms/op`;
+    output.textContent=`批均值中位数 [最小–最大] · MoonBit JS ${format(result.moon)} · Go S2 Wasm ${format(result.go)} · 每端 ${result.iterations} 次 / ${result.rounds} 轮 · ${result.consistent ? "命中 ID 一致" : "命中 ID 不一致"}`;
+  } catch (error) { if (version === benchmarkController.version) output.textContent=`Benchmark error: ${error.message}`; }
+  finally { button.disabled=false; }
+});
 render();

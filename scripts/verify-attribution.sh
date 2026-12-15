@@ -23,8 +23,12 @@ entries = lock['file_map']
 if len(entries) != 23:
     sys.exit(f'expected 23 mappings, got {len(entries)}')
 errors = []
+local_digests = {}
 for entry in entries:
     name = entry['upstream']
+    previous = local_digests.setdefault(entry['local'], entry['local_sha256'])
+    if previous != entry['local_sha256']:
+        errors.append(f"inconsistent local digest for {entry['local']}")
     upstream = (Path(os.environ['GOROOT']) / 'src' / name.split(':', 1)[1]
                 if name.startswith('go1.27.5:') else geo / name)
     local = root / entry['local']

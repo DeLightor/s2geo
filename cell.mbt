@@ -89,14 +89,14 @@ pub fn Cell::vertex(self : Cell, index : Int32) -> Result[Point3, S2Error] {
 
 ///|
 pub fn Cell::vertices(self : Cell) -> Array[Point3] {
-  let result : Array[Point3] = []
-  for index in 0..<4 {
-    match self.vertex(index) {
-      Ok(point) => result.push(point)
-      Err(_) => abort("valid vertex index rejected")
-    }
-  }
-  result
+  let (ulo, uhi, vlo, vhi) = self.uv_bounds()
+  let face = self.face()
+  [
+    cell_normalize(cell_face_point(face, ulo, vlo)),
+    cell_normalize(cell_face_point(face, uhi, vlo)),
+    cell_normalize(cell_face_point(face, uhi, vhi)),
+    cell_normalize(cell_face_point(face, ulo, vhi)),
+  ]
 }
 
 ///|

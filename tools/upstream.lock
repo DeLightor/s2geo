@@ -75,25 +75,25 @@ local_sha256 = "3591294f64e504611c96ca57320c9d0a860348d6340afce7a19c2903e35a1e5f
 upstream = "s2/cell.go"
 upstream_sha256 = "f3124c778b2822648e9019e59df4a594d15a1ffc037acb1c50827c08b13ff6dd"
 local = "cell.mbt"
-local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+local_sha256 = "22196c02c879dc9bbb1fc5d2e10aa7460104b4095a10961393b7c814a5d54ce5"
 
 [[file_map]]
 upstream = "s2/stuv.go"
 upstream_sha256 = "6548915f88c723e46b95e7e70063a723bc64dc70bc69a5ba6236043ab9e33771"
 local = "cell.mbt"
-local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+local_sha256 = "22196c02c879dc9bbb1fc5d2e10aa7460104b4095a10961393b7c814a5d54ce5"
 
 [[file_map]]
 upstream = "s2/point.go"
 upstream_sha256 = "d18f17accd9d1a7adb8d917a17fe60cec9a20eaa4ce0d5692fb71be012d22278"
 local = "cell.mbt"
-local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+local_sha256 = "22196c02c879dc9bbb1fc5d2e10aa7460104b4095a10961393b7c814a5d54ce5"
 
 [[file_map]]
 upstream = "s2/point_measures.go"
 upstream_sha256 = "0ae9295f4a72ca415b7235909c115b4d9b009c05d9ff0de5b16923b087825084"
 local = "cell.mbt"
-local_sha256 = "df88d6c6b4f0d5e7f3d20ea85b979c64955aabbb0d694c0ae0982ee2d239a8df"
+local_sha256 = "22196c02c879dc9bbb1fc5d2e10aa7460104b4095a10961393b7c814a5d54ce5"
 
 [[file_map]]
 upstream = "s2/cap.go"

@@ -1,4 +1,7 @@
 // Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
+export const initialView = Object.freeze({ x: 499.6, y: 249.8, w: 0.8, h: 0.4 });
+export const formatSingle = ms => ms < 0.1 ? "<0.1 ms" : `${ms.toFixed(1)} ms`;
+export const formatBenchmark = ({median, min, max}) => `${(median * 1000).toFixed(1)} [${(min * 1000).toFixed(1)}–${(max * 1000).toFixed(1)}] µs/query`;
 export class BenchmarkController {
   constructor() { this.version = 0; }
   invalidate() { this.version++; }

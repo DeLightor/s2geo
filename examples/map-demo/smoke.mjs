@@ -120,7 +120,18 @@ if (paths.some(Boolean)) {
 }
 
 // Benchmark protocol: actual bridge calls parse JSON and retain equivalent hit IDs.
-const { runBenchmark, summarize, BenchmarkController } = await import("./bench.mjs");
+const { runBenchmark, summarize, BenchmarkController, initialView, formatSingle, formatBenchmark } = await import("./bench.mjs");
+assert.deepEqual(initialView, { x: 499.6, y: 249.8, w: 0.8, h: 0.4 });
+const pageSource = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+const appSource = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+assert.match(pageSource, /class="active" type="button" data-mode="radius"/);
+assert.match(pageSource, /id="radius"[^>]*value="5000"/);
+assert.match(appSource, /lat: 0, lng: 0, mode: "radius"/);
+assert.match(appSource, /view: \{\.\.\.initialView\}/);
+assert.match(appSource, /applyView\(\); render\(\);\s*$/);
+assert.equal(formatSingle(0.02), "<0.1 ms");
+assert.equal(formatSingle(0.14), "0.1 ms");
+assert.equal(formatBenchmark({median: 0.1632, min: 0.1627, max: 0.1698}), "163.2 [162.7–169.8] µs/query");
 assert.deepEqual(summarize([4, 1, 3, 2]), { median: 2.5, min: 1, max: 4 });
 const order = [];
 const benchmark = await runBenchmark({ moon: (...a) => { order.push("moon"); return query_pois(...a); }, go: (...a) => { order.push("go"); return go_query_pois(...a); }, args: [-17, 179.8, 50000], warmup: 0, rounds: 6, iterations: 200, yieldControl: async () => {} });

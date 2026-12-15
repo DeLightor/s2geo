@@ -4,10 +4,9 @@
 
 Pure MoonBit spherical cell indexing and bounded region coverings, based on the S2 cell hierarchy and checked against a pinned Go S2 reference. It supports native, JavaScript and Wasm-GC targets.
 
-![Cross-dateline viewport and its covering cells](docs/assets/s1-dateline-covering.svg)
-![A spherical radius query at a cube-face edge](docs/assets/s2-cap-radius-covering.svg)
+[Installation](#installation) · [Interactive Map](#interactive-map) · [Benchmarks & Performance](#benchmarks--performance)
 
-These static diagrams come from actual `s2geo` covering cell vertices; their renderer is `scripts/render-svg-assets.py`. The edges are shown as straight segments in an equirectangular projection. The date-line cells are split and closed at ±180°.
+![Offline map showing the default 20 synthetic points and live comparison](examples/map-demo/preview-synthetic.png)
 
 ## Installation
 
@@ -70,6 +69,8 @@ let neighbors = parent.edge_neighbors()
 For a rectangle crossing the date line, the western longitude exceeds the
 eastern longitude. Coverings are conservative candidates:
 
+Source checkout only — `LatLngRect::from_degrees` is not in 0.1.0.
+
 ```moonbit
 let rect = @s2geo.LatLngRect::from_degrees(-22.0, 170.0, -10.0, -170.0).unwrap()
 let opts = @s2geo.CoverOptions::new(0, 10, 1, 12).unwrap()
@@ -84,7 +85,7 @@ cell ranges to find candidate points and apply your exact spherical distance
 predicate to each candidate, including the boundary. A complete working
 example is in the map bridge below.
 
-## Offline interactive map
+## Interactive Map
 
 With MoonBit, Go, Node.js and Python 3 installed, run from the checkout root:
 
@@ -98,8 +99,8 @@ Open `http://127.0.0.1:8000/examples/map-demo/`. The build produces local MoonBi
 MoonBit JS bridge under ignored `_build/`; the smoke test loads that same
 module. Click the schematic world map to inspect a leaf, parent and edge
 neighbors; change the level or covering settings; choose **Viewport** and its
-Fiji preset for a date-line crossing; or select **Radius** to see candidate
-and exact-hit synthetic points. Use the local file control to explicitly load a
+Fiji preset for a date-line crossing; or use the default **Radius** view to see candidate
+and exact-hit synthetic points around the origin. Use the local file control to explicitly load a
 JSONL file with `id`, `name`, `category`, `subtype`, `lat` and `lon` on each
 line. The file stays in the browser; attribution and the dataset fingerprint
 are displayed after loading. Use the wheel or +/− buttons to zoom, drag to pan,
@@ -119,6 +120,11 @@ external M8 data and truth, set `S2GEO_M8_POI_JSONL`, `S2GEO_M8_QUERY_SET`, and
 
 **Non-goals:** polygons, general spatial indexes, interior coverings, a complete S2 API, and exhaustive formal proof of spherical geometry. Union operations do not have a unified total-work budget. Boundary choices reproduce the locked Go reference's floating-point evaluation on the measured platform; other platforms may differ.
 
+![Cross-dateline viewport and its covering cells](docs/assets/s1-dateline-covering.svg)
+![A spherical radius query at a cube-face edge](docs/assets/s2-cap-radius-covering.svg)
+
+These diagrams use actual covering cell vertices rendered by `scripts/render-svg-assets.py`; edges are straight in an equirectangular projection and date-line cells are split at ±180°.
+
 ## Evidence and measurements
 
 The [CI workflow](.github/workflows/ci.yml) configures nine jobs: one hygiene-and-api job, five Verify jobs (Linux native, JS and Wasm-GC; macOS native and Wasm-GC), one diff-and-fuzz-go job, one benchmark job, and one package-gate job.
@@ -127,13 +133,16 @@ The differential gate compares against the pinned Go reference. For L1, it ident
 
 [The differential report](docs/differential-report.md) describes L1/L2/L3 comparisons and coverage limits; [verification evidence](docs/verification-evidence.md) records observed defects and fixes. [Local benchmarks](docs/benchmarks.md) include release microbenchmarks, three scenarios, same-machine Go comparisons and JS/Wasm-GC sizes. These are measurements for specified inputs, not a universal performance claim. Run `bash scripts/run-benchmarks.sh` with the required toolchain on `PATH` to reproduce them. The [real POI benchmark](docs/real-poi-benchmark.md) uses external ODbL data and explains the separately supplied inputs.
 
-### Native release performance (specific workload)
+## Benchmarks & Performance
 
-On the same machine, the M10 five-round median for 4,868 Xiamen POIs, 30 queries and `max_cells=8` was **23,101 QPS for MoonBit** versus **35,060 QPS for Go S2**, with a brute-force scan at **7,792 QPS**. Peak RSS was 3.88 MiB and 10.27 MiB respectively for MoonBit and Go. The older MoonBit baseline before optimization (`33288fb`) was 9,638 QPS; the current measurement is 2.40× that baseline. These native release measurements are distinct from the browser's MoonBit JS versus Go S2 Wasm comparison. For the current browser and device, build and open the offline map above and run its optional benchmark; the button measures the current single query.
+| Workload | MoonBit | Go S2 | Other reference |
+| --- | ---: | ---: | ---: |
+| Native release, M10 five-round median | 23,101 QPS | 35,060 QPS | Brute force 7,792 QPS; older MoonBit baseline `33288fb` 9,638 QPS |
+| Browser, fixed 30 queries, median batch mean [min–max] | 163.2 [162.7–169.8] µs/query | 232.4 [227.1–242.8] µs/query | 30/30 ID hashes match truth for both |
 
-### Browser comparison (fixed 30-query workload)
+Native measurements used the same machine, 4,868 Xiamen POIs, 30 queries and `max_cells=8`; peak RSS was 3.88 MiB for MoonBit and 10.27 MiB for Go, and MoonBit was 2.40× its older baseline. The browser measurement used Apple M5, Chromium headless 159.0.8154.6, source commit `350d3ae`, 10 centers × 3 radii and the same count of externally supplied POIs (© OpenStreetMap contributors, ODbL 1.0; data not distributed here). After 2 × 90 warmup calls per engine, six alternating rounds of 900 calls per engine included bridge calls, serialization, `JSON.parse` and reading hit counts, excluding index construction and drawing.
 
-On Apple M5, Chromium headless 159.0.8154.6 and source commit `350d3ae`, an independent run used 4,868 externally supplied Xiamen POIs (© OpenStreetMap contributors, ODbL 1.0; not distributed here) and 10 centers × 3 radii. Both engines matched the reference ID hashes for all 30 queries. After 2 × 90 warmup calls per engine, six alternating rounds of 900 calls per engine measured the median batch mean [min–max]: **MoonBit JS 163.2 [162.7–169.8] µs/query**, **Go S2 Wasm 232.4 [227.1–242.8] µs/query**. Each measurement includes bridge calls, serialization, `JSON.parse` and reading the hit count, but excludes index construction and drawing. Go Wasm also includes the JS/Wasm boundary and runtime overhead. These are the two actual page paths, not an equal-payload kernel benchmark: MoonBit serializes full cell drawing fields (vertices, level, face, hex and token), while Go returns the token only. This fixed 30-query workload differs from the map button, which benchmarks the current single query; the native release results above have the opposite ordering.
+The browser ordering is opposite to native; the measurements describe different environments and workloads. Go Wasm includes the JS/Wasm boundary and runtime overhead. The two browser paths also serialize different payloads: MoonBit emits full cell drawing fields (vertices, level, face, hex and token), while Go emits the token only, so this is not an equal-payload kernel benchmark. For a device-specific measurement of the current single query, open the offline map and click **Run benchmark**.
 
 ## Choosing a grid
 

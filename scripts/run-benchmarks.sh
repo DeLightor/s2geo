@@ -24,7 +24,9 @@ import time
 root = Path.cwd()
 exe = root/'_build/native/release/build/benchmarks/micro/micro.exe'
 goexe = Path(os.environ['S2GEO_BENCH_DIR'])/'go-bench'
-print('Core commit:', subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+commit = (subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+          if (root / '.git').exists() else 'unknown')
+print('Core commit:', commit)
 print(subprocess.check_output(['moon','version','--all'],text=True).strip())
 print(subprocess.check_output(['go','version'],text=True).strip())
 print('OS:',platform.platform(), platform.machine())

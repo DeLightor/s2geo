@@ -14,20 +14,20 @@ python3 -B - "$work" <<'PY'
 from pathlib import Path
 import sys, zipfile
 work = Path(sys.argv[1])
-required = set('''LICENSE LICENSE-GO THIRD_PARTY.md README.md docs/differential-report.md docs/verification-evidence.md docs/benchmarks.md docs/assets/s1-dateline-covering.svg docs/assets/s2-cap-radius-covering.svg moon.mod moon.pkg pkg.generated.mbti cap.mbt cell.mbt cellid.mbt cellunion.mbt coverer.mbt geometry.mbt go_fma.mbt go_trig.mbt neighbors.mbt primitives.mbt rect.mbt cap_test.mbt cell_test.mbt cellid_test.mbt cellunion_test.mbt coverer_test.mbt geometry_test.mbt go_fma_wbtest.mbt neighbors_test.mbt primitives_test.mbt rect_test.mbt'''.split())
+required = set('''LICENSE LICENSE-GO THIRD_PARTY.md README.md docs/differential-report.md docs/verification-evidence.md docs/benchmarks.md docs/assets/s1-dateline-covering.svg docs/assets/s2-cap-radius-covering.svg moon.mod moon.pkg pkg.generated.mbti cap.mbt cell.mbt cellid.mbt cellunion.mbt coverer.mbt geometry.mbt go_fma.mbt go_trig.mbt hilbert_fast.mbt neighbors.mbt primitives.mbt rect.mbt cap_test.mbt cell_test.mbt cellid_test.mbt cellunion_test.mbt coverer_test.mbt geometry_test.mbt go_fma_wbtest.mbt go_trig_wbtest.mbt hilbert_fast_wbtest.mbt neighbors_test.mbt primitives_test.mbt rect_test.mbt'''.split())
 archives = list((work / 'target/publish').glob('*.zip'))
 if len(archives) != 1:
     raise SystemExit(f'expected one archive, found {archives}')
 with zipfile.ZipFile(archives[0]) as archive:
     names = archive.namelist()
-    if len(names) != 33 or len(set(names)) != 33 or set(names) != required:
+    if len(names) != 36 or len(set(names)) != 36 or set(names) != required:
         raise SystemExit(f'archive mismatch: missing={required-set(names)}, unexpected={set(names)-required}')
     listed = set((work / 'list.txt').read_text().splitlines())
     if not required <= listed:
         raise SystemExit(f'package list missing: {required-listed}')
     archive.extractall(work / 'published')
 archives[0].unlink()
-print('PASS: G6 exact 33-file allowlist; no other entries')
+print('PASS: G6 exact 36-file allowlist; no other entries')
 PY
 mkdir -p "$work/consumer"
 cat > "$work/moon.work" <<'EOF'

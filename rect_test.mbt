@@ -1,6 +1,42 @@
 // Copyright 2026 The s2geo Authors. Licensed under the Apache License, Version 2.0.
 
 ///|
+test "rectangle degree bounds preserve dateline, full longitude and validation" {
+  assert_true(
+    @s2geo.LatLngRect::from_degrees(-20.0, 170.0, 20.0, -170.0) is Ok(_),
+  )
+  let rect = @s2geo.LatLngRect::from_degrees(-20.0, 170.0, 20.0, -170.0).unwrap()
+  assert_true(rect.is_valid())
+  assert_true(
+    rect.contains_latlng(@s2geo.LatLng::from_degrees(0.0, 179.0).unwrap()),
+  )
+  assert_true(
+    rect.contains_latlng(@s2geo.LatLng::from_degrees(0.0, -179.0).unwrap()),
+  )
+  assert_false(
+    rect.contains_latlng(@s2geo.LatLng::from_degrees(0.0, 0.0).unwrap()),
+  )
+  let full = @s2geo.LatLngRect::from_degrees(-90.0, -180.0, 90.0, 180.0).unwrap()
+  assert_true(full.is_full())
+  let meridian = @s2geo.LatLngRect::from_degrees(0.0, 180.0, 0.0, -180.0).unwrap()
+  assert_true(
+    meridian.contains_latlng(@s2geo.LatLng::from_degrees(0.0, 180.0).unwrap()),
+  )
+  assert_true(@s2geo.LatLngRect::from_degrees(20.0, 0.0, -20.0, 1.0) is Err(_))
+  assert_true(@s2geo.LatLngRect::from_degrees(-91.0, 0.0, 0.0, 1.0) is Err(_))
+  assert_true(@s2geo.LatLngRect::from_degrees(0.0, -181.0, 1.0, 1.0) is Err(_))
+  assert_true(
+    @s2geo.LatLngRect::from_degrees(
+      0.0,
+      0.0,
+      1.0,
+      0x7ff0000000000000UL.reinterpret_as_double(),
+    )
+    is Err(_),
+  )
+}
+
+///|
 test "rectangle crosses date line and contains appropriate points" {
   let center = @s2geo.LatLng::from_degrees(0.0, 170.0).unwrap()
   let rect = @s2geo.LatLngRect::from_center_size(

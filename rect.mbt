@@ -172,6 +172,33 @@ pub struct LatLngRect {
 }
 
 ///|
+/// Construct a rectangle from south, west, north, and east degrees.
+/// West greater than east represents a rectangle crossing the date line.
+pub fn LatLngRect::from_degrees(
+  south : Double,
+  west : Double,
+  north : Double,
+  east : Double,
+) -> Result[LatLngRect, S2Error] {
+  if !finite(south) || !finite(west) || !finite(north) || !finite(east) {
+    return Err(NonFinite)
+  }
+  if south < -90.0 || south > 90.0 || north < -90.0 || north > 90.0 {
+    return Err(LatitudeOutOfRange)
+  }
+  if west < -180.0 || west > 180.0 || east < -180.0 || east > 180.0 {
+    return Err(LongitudeOutOfRange)
+  }
+  if south > north {
+    return Err(InvalidInterval)
+  }
+  let factor = 3.141592653589793 / 180.0
+  let east = if west == 180.0 && east == -180.0 { 180.0 } else { east }
+  let lng = S1Interval::from_endpoints(west * factor, east * factor).unwrap()
+  Ok({ lat: { lo: south * factor, hi: north * factor, }, lng, })
+}
+
+///|
 pub fn LatLngRect::empty() -> LatLngRect {
   { lat: R1Interval::empty(), lng: S1Interval::empty(), }
 }

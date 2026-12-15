@@ -111,13 +111,13 @@ local_sha256 = "2043f03e95359ff87a1cb9dcb76fb12a1e2fe81fc4c762bdf34503653538c1ca
 upstream = "s2/rect.go"
 upstream_sha256 = "19eaba3eb0a7a2f608563f9c278aa3f3202f9e69a5e205095d032be00940100f"
 local = "rect.mbt"
-local_sha256 = "88c0e26c1486ce0099ab8a9fe7937eca2d15c0c9c2baf4dcfeb958cb68395474"
+local_sha256 = "2032e4b1b459dcfb45b4f95e6777e7a31c72d5fc7740992a408a08a17ba58ec1"
 
 [[file_map]]
 upstream = "s1/interval.go"
 upstream_sha256 = "e9c83a247f6800bc101746681fa071af9908e02f3dbcd7a00ec2c2ab548c5de9"
 local = "rect.mbt"
-local_sha256 = "88c0e26c1486ce0099ab8a9fe7937eca2d15c0c9c2baf4dcfeb958cb68395474"
+local_sha256 = "2032e4b1b459dcfb45b4f95e6777e7a31c72d5fc7740992a408a08a17ba58ec1"
 
 [[file_map]]
 upstream = "s2/cellid.go"

@@ -24,7 +24,7 @@ This project (`s2geo`) is an independent pure-MoonBit implementation and port of
   documented exact edge tangency the pinned Go `Cap.IntersectsCell` returns
   false while the MoonBit predicate conservatively returns true. The margin
   also accounts for the constructor's accepted near-unit center tolerance.
-- `rect.mbt` adapts `s2/rect.go` and `s1/interval.go`, Copyright 2014 Google Inc., using checked angle and coordinate inputs.
+- `rect.mbt` adapts `s2/rect.go` and `s1/interval.go`, Copyright 2014 Google Inc., using checked angle and coordinate inputs, including explicit degree bounds.
 - `coverer.mbt` implements a budgeted breadth-first outer covering independently;
   `s2/regioncoverer.go` is the pinned behavioral reference, not copied source.
 - `tools/s2-oracle-go/` is a thin differential-testing harness that imports `github.com/golang/geo/s2` at the pinned commit via `go.mod`/`go.sum` without bundling upstream Go source code into this repository or into `mooncakes.io` packages.

@@ -145,6 +145,7 @@ pub fn LatLngRect::contains_point(Self, Point3) -> Bool
 pub fn LatLngRect::contains_rect(Self, Self) -> Bool
 pub fn LatLngRect::empty() -> Self
 pub fn LatLngRect::from_center_size(LatLng, Angle, Angle) -> Self
+pub fn LatLngRect::from_degrees(Double, Double, Double, Double) -> Result[Self, S2Error]
 pub fn LatLngRect::from_latlng(LatLng) -> Self
 pub fn LatLngRect::full() -> Self
 pub fn LatLngRect::intersection(Self, Self) -> Self

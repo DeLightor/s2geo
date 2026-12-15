@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "DeLightor/s2geo/benchmarks/m8"
+
+// Values
+
+// Errors
+
+// Types and methods
+type Entry
+
+type Point
+
+// Type aliases
+
+// Traits
